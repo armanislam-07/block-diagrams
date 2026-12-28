@@ -562,3 +562,35 @@ button:focus-visible {
   box-shadow: inset 0 -3px #138578;
   font-weight: 600;
 }
+.rename-file {
+  width: min(400px, 90vw);
+  padding: 20px;
+}
+.rename-file label {
+  font-size: 16px;
+  font-weight: 600;
+}
+.rename-file div {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 0 0;
+}
+.rename-file input {
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #138578;
+  border-radius: 5px;
+}
+.rename-file button {
+  width: auto;
+  padding: 8px 16px;
+}
+.rename-file button[type=submit] {
+  background: #12665d;
+  color: white;
+}
+.rename-file p {
+  color: #a13626;
+}

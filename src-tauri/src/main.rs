@@ -117,6 +117,13 @@ async fn file(
                     fs::remove_file(draft)?;
                 }
             }
+            "renameDiagram" => {
+                return project::rename(
+                    &mut current,
+                    base,
+                    data["name"].as_str().unwrap_or_default(),
+                )
+            }
             "openProject" | "addDiagram" | "switchDiagram" => {
                 return project::open(&op, &mut current, data.as_str())
             }
@@ -175,6 +182,7 @@ fn main() {
                 .text("open", "Open…")
                 .text("openProject", "Open Project…")
                 .text("addDiagram", "Add Diagram…")
+                .text("renameDiagram", "Rename Diagram…")
                 .text("previousDiagram", "Previous Diagram")
                 .text("nextDiagram", "Next Diagram")
                 .text("save", "Save")

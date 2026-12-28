@@ -67,6 +67,7 @@ const labels: Record<string, string> = {
   loop: "Insert State Machine Loop",
   openProject: "Open Project…",
   addDiagram: "Add Diagram…",
+  renameDiagram: "Rename Diagram…",
   nextDiagram: "Next Diagram",
   previousDiagram: "Previous Diagram",
   new: "New",
@@ -132,6 +133,9 @@ function App() {
   const [vimEnabled, showVim] = useState(false);
   const [ready, setReady] = useState(false);
 
+  const renameDialog = useRef<HTMLDialogElement>(null);
+  const filename = useRef<HTMLInputElement>(null);
+  const [renameError, setRenameError] = useState("");
   const recentPath = useRef("");
   const editor = useRef<HTMLDivElement>(null);
   const run = useRef<(id: string, path?: string) => void>((_) => {
@@ -512,6 +516,49 @@ function App() {
     async function command(id: string, target?: string) {
       warn("");
       pick(false);
+      const dialog = renameDialog.current!;
+      if (dialog.open && id !== "applyRename") return;
+      if (id === "renameDiagram") {
+        if (target && target !== current.path) return;
+        if (!current.path) {
+          await save("saveAs");
+          return;
+        }
+        const input = filename.current!;
+        input.value = current.path.split(/[\\/]/).pop()!.replace(/\.d2$/i, "");
+        setRenameError("");
+        dialog.showModal();
+        input.select();
+        return;
+      }
+      if (id === "applyRename") {
+        if (!dialog.open || !current.path) return;
+        try {
+          if (current.text !== current.base && !(await save("save"))) return;
+          const tab = await file<{ path: string; name: string }>("renameDiagram", {
+            name: target, base: current.base,
+          });
+          const project = current.project;
+          const tabs = project?.tabs.map((item) =>
+            item.path === current.path ? tab : item,
+          ).sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+          states.delete(current.path);
+          states.delete(tab.path);
+          current = { ...current, path: tab.path,
+            project: project && tabs ? { ...project, tabs } : undefined };
+          setDoc(current);
+          dialog.close();
+          view.focus();
+          await file("remember");
+        } catch (error) {
+          if (!dialog.open) throw error;
+          if (String(error).includes("Disk conflict")) {
+            dialog.close();
+            flag(true);
+          } else setRenameError(String(error));
+        }
+        return;
+      }
       if (id === "properties") {
         choose("select");
         showProperties((v) => !v);
@@ -784,11 +831,12 @@ function App() {
         }));
         return;
       }
-      if (e.altKey || !(mac ? e.metaKey : e.ctrlKey)) return;
+      const functionKey = e.key === "F2" && !e.shiftKey && !e.metaKey && !e.ctrlKey;
+      if (e.altKey || (!functionKey && !(mac ? e.metaKey : e.ctrlKey))) return;
       const id = Object.keys(shortcuts).find(
         (k) =>
           shortcuts[k] ===
-          "Mod+" + (e.shiftKey ? "Shift+" : "") + e.key.toLowerCase(),
+          (functionKey ? e.key : "Mod+" + (e.shiftKey ? "Shift+" : "") + e.key.toLowerCase()),
       );
       if (id) {
         if (
@@ -817,7 +865,7 @@ function App() {
       load(draft ?? current);
       if (draft) warn("Recovered local edits");
       run.current = (id, target) => {
-        if (id === "openRecent" || id === "switchDiagram" || Object.hasOwn(labels, id))
+        if (id === "applyRename" || id === "openRecent" || id === "switchDiagram" || Object.hasOwn(labels, id))
           enqueue(() => command(id, target));
       };
       await listen<string>("command", (e) => run.current(e.payload));
@@ -843,12 +891,31 @@ function App() {
         {["new", "open", "openProject", "save", "saveAs", "export", "palette"].map(button)}
         <small>{doc.path || "Untitled.d2"}</small>
       </header>
+      <dialog ref={renameDialog} aria-label="Rename diagram" className="rename-file">
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          run.current("applyRename", filename.current!.value);
+        }}>
+          <label htmlFor="filename">Rename diagram</label>
+          <div>
+            <input id="filename" ref={filename} required autoComplete="off"
+              onChange={() => setRenameError("")} />
+            <span>.d2</span>
+          </div>
+          {renameError && <p role="alert">{renameError}</p>}
+          <div>
+            <button type="button" onClick={() => renameDialog.current?.close()}>Cancel</button>
+            <button type="submit">Rename</button>
+          </div>
+        </form>
+      </dialog>
       {doc.project && (
         <nav className="project" aria-label="Project diagrams">
           <b title={doc.project.name}>{doc.project.name || "Project"}</b>
           <div>
             {doc.project.tabs.map(({ path, name }) => (
-              <button key={path} title={path}
+              <button key={path} title={path + " · Double-click to rename"}
+                onDoubleClick={() => run.current("renameDiagram", path)}
                 aria-current={doc.path === path ? "page" : undefined}
                 ref={(element) => {
                   if (element && path === doc.path)

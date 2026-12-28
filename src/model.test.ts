@@ -26,3 +26,8 @@ test("palette filters subsequences", () => {
 });
 test("shortcuts merge defaults", () =>
   expect(bindings('{"fit":"Mod+8"}').palette).toBe("Mod+k"));
+test("diagram rename shortcut can be rebound", () => {
+  expect(bindings("{}").renameDiagram).toBe("F2");
+  expect(bindings('{"renameDiagram":"Mod+r"}').renameDiagram).toBe("Mod+r");
+  expect(() => bindings('{"save":"F2"}')).toThrow();
+});

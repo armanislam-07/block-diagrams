@@ -20,6 +20,7 @@ export const defaults: Record<string, string> = {
   loop: "Mod+Shift+l",
   database: "",
   openProject: "Mod+Shift+o",
+  renameDiagram: "F2",
   addDiagram: "Mod+t",
   nextDiagram: "Mod+Shift+j",
   previousDiagram: "Mod+Shift+h",
@@ -52,7 +53,7 @@ export function bindings(text: string) {
     if (
       !Object.hasOwn(defaults, id) ||
       typeof value !== "string" ||
-      (!(
+      (value !== "F2" && !(
         Object.hasOwn(drawKeys, id) &&
         /^(?:[a-z]|Enter|Escape|Delete)$/.test(value)
       ) &&
