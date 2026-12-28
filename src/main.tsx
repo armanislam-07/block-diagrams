@@ -43,7 +43,8 @@ import { Picker } from "./Picker";
 import { fit, zoom } from "./model";
 const engines = ["dagre", "elk", "tala"] as const;
 
-type Doc = { text: string; base: string; path: string | null };
+type Project = { name: string; tabs: { path: string; name: string }[] };
+type Doc = { project?: Project; text: string; base: string; path: string | null };
 const file = <T,>(op: string, data: unknown = {}) =>
   invoke<T>("file", { op, data });
 const mac = navigator.platform.includes("Mac");
@@ -64,6 +65,10 @@ const labels: Record<string, string> = {
     ]),
   ),
   loop: "Insert State Machine Loop",
+  openProject: "Open Project…",
+  addDiagram: "Add Diagram…",
+  nextDiagram: "Next Diagram",
+  previousDiagram: "Previous Diagram",
   new: "New",
   open: "Open…",
   save: "Save",
@@ -129,7 +134,7 @@ function App() {
 
   const recentPath = useRef("");
   const editor = useRef<HTMLDivElement>(null);
-  const run = useRef((_: string) => {
+  const run = useRef<(id: string, path?: string) => void>((_) => {
     void _;
   });
   const [doc, setDoc] = useState<Doc>({ text: "", base: "", path: null });
@@ -418,7 +423,12 @@ function App() {
         }
       }, 200);
     }
-    function load(next: Doc) {
+    const states = new Map<string, { text: string; state: EditorView["state"] }>();
+    function load(next: Doc, switching = false) {
+      if (switching && current.path)
+        states.set(current.path, { text: current.text, state: view.state });
+      else states.clear();
+      const cached = next.path && states.get(next.path);
       clearTimeout(saveTimer);
       view?.destroy();
       nodes = [];
@@ -435,6 +445,7 @@ function App() {
       flag(false);
       view = new EditorView({
         parent: editor.current!,
+        state: cached && cached.text === next.text ? cached.state : undefined,
         doc: next.text,
         extensions: [
           vimSlot.of(vimExtension()),
@@ -489,7 +500,8 @@ function App() {
       const snapshot = current;
       const path = await file<string | null>(id, snapshot);
       if (!path) return false;
-      current = { ...current, path, base: snapshot.text };
+      current = { ...current, path, base: snapshot.text,
+        project: snapshot.path === path ? snapshot.project : undefined };
       setDoc(current);
       flag(false);
       await file(current.text === current.base ? "clear" : "draft", current);
@@ -497,7 +509,7 @@ function App() {
       return current.text === current.base;
     }
     let clipboard: Style | undefined;
-    async function command(id: string) {
+    async function command(id: string, target?: string) {
       warn("");
       pick(false);
       if (id === "properties") {
@@ -589,6 +601,7 @@ function App() {
       }
       switch (id) {
         case "vim":
+          states.clear();
           enabled = !enabled;
           view.dispatch({ effects: vimSlot.reconfigure(vimExtension()) });
           showVim(enabled);
@@ -690,7 +703,21 @@ function App() {
         await file("quit");
         return;
       }
-      if (id === "reload") {
+      const switching = ["switchDiagram", "addDiagram", "nextDiagram", "previousDiagram"].includes(id);
+      if (switching) {
+        if (!current.project) {
+          warn("Open a project folder first.");
+          return;
+        }
+        const tabs = current.project.tabs;
+        if (id === "nextDiagram" || id === "previousDiagram") {
+          const i = tabs.findIndex((tab) => tab.path === current.path);
+          target = tabs[(i + (id === "nextDiagram" ? 1 : -1) + tabs.length) % tabs.length].path;
+          id = "switchDiagram";
+        }
+        if (target === current.path) return;
+        if (current.text !== current.base && !(await save("save"))) return;
+      } else if (id === "reload") {
         if (
           !(await file<boolean>(
             "confirm",
@@ -704,12 +731,21 @@ function App() {
         } else if (!(await file<boolean>("confirm", "Discard unsaved edits?")))
           return;
       }
-      const next = await file<Doc | null>(
-        id,
-        id === "openRecent" ? recentPath.current : {},
-      );
+      // Block edits while the native file handle changes.
+      const workspace = document.querySelector("section")!;
+      workspace.inert = true;
+      let next: Doc | null;
+      try {
+        next = await file<Doc | null>(
+          id, id === "openRecent" ? recentPath.current : target ?? {},
+        );
+      } finally {
+        workspace.inert = false;
+        view.focus();
+      }
+      if (id === "reload" && next) next.project = current.project;
       if (id === "new" || next) {
-        load(next ?? { text: "", base: "", path: null });
+        load(next ?? { text: "", base: "", path: null }, switching);
         if (next) await file("remember");
         await file("clear");
       }
@@ -780,9 +816,9 @@ function App() {
       const draft = await file<Doc | null>("init");
       load(draft ?? current);
       if (draft) warn("Recovered local edits");
-      run.current = (id) => {
-        if (id === "openRecent" || Object.hasOwn(labels, id))
-          enqueue(() => command(id));
+      run.current = (id, target) => {
+        if (id === "openRecent" || id === "switchDiagram" || Object.hasOwn(labels, id))
+          enqueue(() => command(id, target));
       };
       await listen<string>("command", (e) => run.current(e.payload));
       window.addEventListener("keydown", key, true);
@@ -804,9 +840,28 @@ function App() {
     <main>
       <header>
         <strong>Block Diagrams</strong>
-        {["new", "open", "save", "saveAs", "export", "palette"].map(button)}
+        {["new", "open", "openProject", "save", "saveAs", "export", "palette"].map(button)}
         <small>{doc.path || "Untitled.d2"}</small>
       </header>
+      {doc.project && (
+        <nav className="project" aria-label="Project diagrams">
+          <b title={doc.project.name}>{doc.project.name || "Project"}</b>
+          <div>
+            {doc.project.tabs.map(({ path, name }) => (
+              <button key={path} title={path}
+                aria-current={doc.path === path ? "page" : undefined}
+                ref={(element) => {
+                  if (element && path === doc.path)
+                    element.scrollIntoView({ inline: "nearest", block: "nearest" });
+                }}
+                onClick={() => run.current("switchDiagram", path)}>
+                {name}{doc.path === path && doc.text !== doc.base && " •"}
+              </button>
+            ))}
+          </div>
+          {button("addDiagram")}
+        </nav>
+      )}
       {conflict && (
         <aside>
           File changed on disk. Autosave paused. {button("reload")}

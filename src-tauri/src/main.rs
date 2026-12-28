@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod export;
+mod project;
 use serde_json::{json, Value};
 use std::{
     fs,
@@ -116,6 +117,9 @@ async fn file(
                     fs::remove_file(draft)?;
                 }
             }
+            "openProject" | "addDiagram" | "switchDiagram" => {
+                return project::open(&op, &mut current, data.as_str())
+            }
             "new" => *current = None,
             "openRecent" | "open" | "reload" => {
                 let path = if op == "open" {
@@ -169,6 +173,10 @@ fn main() {
             let file = SubmenuBuilder::new(app, "File")
                 .text("new", "New")
                 .text("open", "Open…")
+                .text("openProject", "Open Project…")
+                .text("addDiagram", "Add Diagram…")
+                .text("previousDiagram", "Previous Diagram")
+                .text("nextDiagram", "Next Diagram")
                 .text("save", "Save")
                 .text("saveAs", "Save As…")
                 .separator()

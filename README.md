@@ -19,6 +19,12 @@ A local D2 editor for macOS and Windows. Edit the source on the left and see the
 
 [Try the temperature alarm](docs/examples/README.md#2-style-a-temperature-alarm) to practice styling blocks and exporting an image.
 
+## Project tabs (v1.3.0 source build)
+
+Choose **Open Project** and select a folder. Each top-level `.d2` file appears as a tab in filename order. Choose an empty folder to start a project and name the first diagram. Use **Add Diagram** to create another file in that folder.
+
+Switching tabs saves pending edits and checks for disk conflicts. Each tab keeps its own undo history while the project is open. Reopen the folder to refresh the list after renaming or removing files. **New**, **Open** and **Save As** to a different path return to single-file editing.
+
 ## Install and try it
 
 Download the installer for your platform from [GitHub Releases](https://github.com/armanislam-07/block-diagrams/releases/latest). On Apple silicon Macs, open the DMG and drag Block Diagrams into Applications. On Windows x64, run the NSIS installer. These are unsigned test builds. Operating systems may display security warnings. The Windows build requires WebView2.

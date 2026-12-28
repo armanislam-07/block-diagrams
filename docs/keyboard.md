@@ -11,6 +11,10 @@ Press **Cmd+K** on macOS or **Ctrl+K** on Windows to see the current bindings. T
 | Command palette | Cmd+K | Ctrl+K | `palette` |
 | New | Cmd+N | Ctrl+N | `new` |
 | Open | Cmd+O | Ctrl+O | `open` |
+| Open project folder | Cmd+Shift+O | Ctrl+Shift+O | `openProject` |
+| Add diagram | Cmd+T | Ctrl+T | `addDiagram` |
+| Next diagram | Cmd+Shift+J | Ctrl+Shift+J | `nextDiagram` |
+| Previous diagram | Cmd+Shift+H | Ctrl+Shift+H | `previousDiagram` |
 | Recent files | Cmd+P | Ctrl+P | `recent` |
 | Save | Cmd+S | Ctrl+S | `save` |
 | Save as | Cmd+Shift+S | Ctrl+Shift+S | `saveAs` |
