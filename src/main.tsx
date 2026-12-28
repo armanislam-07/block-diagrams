@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { hit, type Region } from "./navigation";
 import { createRoot } from "react-dom/client";
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -8,6 +9,15 @@ import { basicSetup, EditorView } from "codemirror";
 import { setDiagnostics } from "@codemirror/lint";
 import { bindings, defaults, serialize } from "./model";
 import "./style.css";
+import {
+  highlight,
+  navigationMark,
+  overlay,
+  moved,
+  type Overlay,
+  type Target,
+} from "./navigation";
+
 import { language, complete, snippets } from "./d2";
 import { toggleLineComment } from "@codemirror/commands";
 import { startCompletion } from "@codemirror/autocomplete";
@@ -51,7 +61,18 @@ const labels: Record<string, string> = {
 };
 function App() {
   const canvas = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ x: number; y: number } | null>(null);
+  const drag = useRef<{
+    x: number;
+    y: number;
+    panning: boolean;
+    target?: Target;
+    frame: Overlay | null;
+  } | null>(null);
+  const [hover, setHover] = useState<Region>();
+  const layer = useRef<HTMLDivElement>(null);
+  const [frame, setFrame] = useState<Overlay | null>(null);
+  const jump = useRef<(frame: Overlay, target: Target) => void>(() => {});
+
   const [camera, move] = useState(fit);
   const [engine, setEngine] = useState("Auto");
   const [cursor, position] = useState("Ln 1, Col 1");
@@ -116,6 +137,25 @@ function App() {
     });
 
     let nodes: string[] = [];
+    let active: Overlay | null = null,
+      clearMark = 0;
+    jump.current = (frame, t) => {
+      if (active !== frame) return;
+      view.focus();
+      view.dispatch({
+        selection: { anchor: t.from },
+        effects: [
+          highlight.of(t),
+          EditorView.scrollIntoView(t.from, { y: "center" }),
+        ],
+      });
+      clearTimeout(clearMark);
+      clearMark = window.setTimeout(
+        () => view.dispatch({ effects: highlight.of(null) }),
+        1000,
+      );
+    };
+
     let view: EditorView,
       rev = 0,
       timer = 0,
@@ -130,10 +170,13 @@ function App() {
       });
     }
     function render() {
+      active = null;
+      setFrame(null);
+      setHover(undefined);
       const id = ++rev;
       clearTimeout(timer);
       timer = window.setTimeout(async () => {
-        const source = current.text;
+        const source = view.state.doc.toString();
         try {
           const result = source.trim()
             ? await d2.compile(source, layout ? { layout } : {})
@@ -148,6 +191,8 @@ function App() {
                 ?.map((s) => s.id)
                 .filter((id): id is string => !!id) ?? [];
           if (id !== rev) return;
+          active = result ? overlay(source, result, image) : null;
+          setFrame(active);
           show(
             image
               ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(image)
@@ -194,6 +239,7 @@ function App() {
         doc: next.text,
         extensions: [
           basicSetup,
+          navigationMark,
           language,
           language.data.of({
             autocomplete: (
@@ -279,6 +325,8 @@ function App() {
           panel.focus();
           return;
         case "fit":
+          drag.current = null;
+          panel.scrollTo(0, 0);
           move(fit);
           return;
         case "zoomIn":
@@ -451,27 +499,75 @@ function App() {
           </div>
           <div
             className="canvas"
+            style={{ cursor: hover?.target ? "pointer" : undefined }}
             ref={canvas}
             tabIndex={0}
             aria-label="Preview"
             onPointerDown={(e) => {
               if (e.button > 1) return;
+              e.preventDefault();
               e.currentTarget.setPointerCapture(e.pointerId);
               e.currentTarget.focus();
-              drag.current = { x: e.clientX, y: e.clientY };
+              setHover(undefined);
+              drag.current = {
+                x: e.clientX,
+                y: e.clientY,
+                panning: e.button !== 0,
+                frame,
+                target: layer.current
+                  ? hit(
+                      frame,
+                      layer.current.getBoundingClientRect(),
+                      e.clientX,
+                      e.clientY,
+                    )?.target
+                  : undefined,
+              };
+            }}
+            onPointerUp={(e) => {
+              const d = drag.current;
+              drag.current = null;
+              if (
+                d?.frame &&
+                d.target &&
+                !d.panning &&
+                !moved(e.clientX - d.x, e.clientY - d.y)
+              )
+                jump.current(d.frame, d.target);
             }}
             onLostPointerCapture={() => (drag.current = null)}
+            onPointerLeave={() => setHover(undefined)}
             onPointerMove={(e) => {
-              if (!drag.current) return;
-              const dx = e.clientX - drag.current.x,
-                dy = e.clientY - drag.current.y;
-              drag.current = { x: e.clientX, y: e.clientY };
+              const d = drag.current;
+              if (!d) {
+                if (layer.current)
+                  setHover(
+                    hit(
+                      frame,
+                      layer.current.getBoundingClientRect(),
+                      e.clientX,
+                      e.clientY,
+                    ),
+                  );
+                return;
+              }
+              if (!e.buttons) {
+                drag.current = null;
+                return;
+              }
+              const dx = e.clientX - d.x,
+                dy = e.clientY - d.y;
+              if (!d.panning && !moved(dx, dy)) return;
+              d.panning = true;
+              d.x = e.clientX;
+              d.y = e.clientY;
               move((v) => ({ ...v, x: v.x + dx, y: v.y + dy }));
             }}
           >
             {svg ? (
-              <img
-                draggable={false}
+              <div
+                ref={layer}
+                className="diagram-layer"
                 style={{
                   transform:
                     "translate(" +
@@ -482,9 +578,26 @@ function App() {
                     camera.z +
                     ")",
                 }}
-                src={svg}
-                alt="Diagram"
-              />
+              >
+                <img draggable={false} src={svg} alt="Diagram" />
+                {frame && (
+                  <svg
+                    className="regions"
+                    viewBox={frame.box}
+                    aria-hidden="true"
+                  >
+                    {hover?.target && (
+                      <rect
+                        x={hover.x}
+                        y={hover.y}
+                        width={hover.width}
+                        height={hover.height}
+                        className="navigable"
+                      />
+                    )}
+                  </svg>
+                )}
+              </div>
             ) : (
               <article>
                 Type <code>a → b</code> using <code>-&gt;</code> to connect two
