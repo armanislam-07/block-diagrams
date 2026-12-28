@@ -1,4 +1,11 @@
 export const defaults: Record<string, string> = {
+  comment: "Mod+/",
+  complete: "",
+  block: "",
+  connection: "",
+  container: "",
+  decision: "",
+  database: "",
   new: "Mod+n",
   open: "Mod+o",
   save: "Mod+s",
@@ -28,7 +35,7 @@ export function bindings(text: string) {
     if (
       !Object.hasOwn(defaults, id) ||
       typeof value !== "string" ||
-      !/^Mod\+(Shift\+)?[a-z0-9=,-]$/i.test(value)
+      !/^Mod\+(Shift\+)?[a-z0-9=,\/-]$/i.test(value)
     )
       throw Error("Invalid shortcut");
     result[id] = value

@@ -8,6 +8,10 @@ import { basicSetup, EditorView } from "codemirror";
 import { setDiagnostics } from "@codemirror/lint";
 import { bindings, defaults, serialize } from "./model";
 import "./style.css";
+import { language, complete, snippets } from "./d2";
+import { toggleLineComment } from "@codemirror/commands";
+import { startCompletion } from "@codemirror/autocomplete";
+
 import { Picker } from "./Picker";
 import { fit, zoom } from "./model";
 const engines = ["dagre", "elk", "tala"] as const;
@@ -17,6 +21,14 @@ const file = <T,>(op: string, data: unknown = {}) =>
   invoke<T>("file", { op, data });
 const mac = navigator.platform.includes("Mac");
 const labels: Record<string, string> = {
+  comment: "Toggle Line Comment",
+  complete: "Complete Node Name",
+  ...Object.fromEntries(
+    Object.keys(snippets).map((id) => [
+      id,
+      "Insert " + id[0].toUpperCase() + id.slice(1) + " Snippet",
+    ]),
+  ),
   new: "New",
   open: "Open…",
   save: "Save",
@@ -103,6 +115,7 @@ function App() {
       move((v) => zoom(v, ratio));
     });
 
+    let nodes: string[] = [];
     let view: EditorView,
       rev = 0,
       timer = 0,
@@ -122,9 +135,18 @@ function App() {
       timer = window.setTimeout(async () => {
         const source = current.text;
         try {
-          const image = source.trim()
-            ? await d2.renderSVG(source, layout ? { layout } : {})
+          const result = source.trim()
+            ? await d2.compile(source, layout ? { layout } : {})
+            : null;
+          if (id !== rev) return;
+          const image = result
+            ? await d2.render(result.diagram, result.renderOptions)
             : "";
+          if (id === rev)
+            nodes =
+              result?.diagram.shapes
+                ?.map((s) => s.id)
+                .filter((id): id is string => !!id) ?? [];
           if (id !== rev) return;
           show(
             image
@@ -159,6 +181,7 @@ function App() {
     function load(next: Doc) {
       clearTimeout(saveTimer);
       view?.destroy();
+      nodes = [];
       current = next;
       move(fit);
       position("Ln 1, Col 1");
@@ -171,6 +194,12 @@ function App() {
         doc: next.text,
         extensions: [
           basicSetup,
+          language,
+          language.data.of({
+            autocomplete: (
+              ctx: import("@codemirror/autocomplete").CompletionContext,
+            ) => complete(ctx, nodes),
+          }),
           EditorView.updateListener.of((update) => {
             const head = update.state.selection.main.head,
               line = update.state.doc.lineAt(head);
@@ -219,7 +248,21 @@ function App() {
     async function command(id: string) {
       warn("");
       pick(false);
+      if (Object.hasOwn(snippets, id)) {
+        view.focus();
+        const { from, to } = view.state.selection.main;
+        snippets[id](view, null, from, to);
+        return;
+      }
       switch (id) {
+        case "comment":
+          view.focus();
+          toggleLineComment(view);
+          return;
+        case "complete":
+          view.focus();
+          startCompletion(view);
+          return;
         case "palette":
           pick(null);
           return;
