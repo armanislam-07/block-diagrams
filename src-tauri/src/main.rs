@@ -23,7 +23,12 @@ fn changed(path: &Path, base: &str) -> bool {
     fs::read_to_string(path).as_deref().ok() != Some(base)
 }
 #[tauri::command]
-async fn file(app: tauri::AppHandle, op: String, data: Value) -> Result<Value, String> {
+async fn file(
+    window: tauri::Window,
+    app: tauri::AppHandle,
+    op: String,
+    data: Value,
+) -> Result<Value, String> {
     let state = app.state::<Document>();
     let mut current = state.lock().unwrap();
     let dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
@@ -40,6 +45,21 @@ async fn file(app: tauri::AppHandle, op: String, data: Value) -> Result<Value, S
         let base = data["base"].as_str().unwrap_or_default();
         match op.as_str() {
             "export" => return export::output(current.as_deref(), &data),
+            "confirmQuit" => {
+                let choice = rfd::MessageDialog::new()
+                    .set_parent(&window)
+                    .set_title("Block Diagrams")
+                    .set_description(
+                        "Save changes before quitting? Choose No to discard unsaved changes.",
+                    )
+                    .set_buttons(rfd::MessageButtons::YesNoCancel)
+                    .show();
+                return Ok(json!(match choice {
+                    rfd::MessageDialogResult::Yes => "save",
+                    rfd::MessageDialogResult::No => "discard",
+                    _ => "cancel",
+                }));
+            }
             "confirm" => {
                 return Ok(json!(
                     rfd::MessageDialog::new()

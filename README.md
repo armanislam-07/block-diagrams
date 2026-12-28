@@ -88,7 +88,7 @@ Use Cmd on macOS and Ctrl on Windows wherever the table says Mod.
 | Mod+Shift+P | Toggle Properties |
 | Mod+/ | Toggle comments on the current line or selection |
 | Mod+Shift+K | Edit keybindings |
-| Mod+Q | Quit |
+| Mod+Q | Quit. For unsaved edits, Yes saves, No discards and Cancel keeps the app open. |
 
 In the palette, search for **Complete Node Name** or **Insert**. Block, connection, container, decision, database and state machine loop snippets support Tab, Shift+Tab and Escape.
 

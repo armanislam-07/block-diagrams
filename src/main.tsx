@@ -677,6 +677,19 @@ function App() {
           await save(id);
         return;
       }
+      if (id === "quit") {
+        if (current.text !== current.base) {
+          const snapshot = current;
+          const choice = await file<string>("confirmQuit");
+          if (current !== snapshot) return;
+          if (choice === "save") {
+            if (!(await save("save"))) return;
+          } else if (choice !== "discard") return;
+        }
+        await file("clear");
+        await file("quit");
+        return;
+      }
       if (id === "reload") {
         if (
           !(await file<boolean>(
@@ -690,11 +703,6 @@ function App() {
           if (!(await save("save"))) return;
         } else if (!(await file<boolean>("confirm", "Discard unsaved edits?")))
           return;
-      }
-      if (id === "quit") {
-        await file("clear");
-        await file("quit");
-        return;
       }
       const next = await file<Doc | null>(
         id,
