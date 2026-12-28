@@ -1,0 +1,17 @@
+direction: right
+reading: Read sensor
+hot: Above 80°C? {shape: diamond}
+alarm: Sound alarm {
+  style.fill: "#ffe4e6"
+  style.stroke: "#be123c"
+  style.font-color: "#881337"
+}
+log: Save reading {
+  shape: cylinder
+  style.fill: "#d1fae5"
+  style.stroke: "#059669"
+  style.font: mono
+}
+reading -> hot
+hot -> alarm: Yes
+hot -> log: No

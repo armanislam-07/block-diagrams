@@ -2,9 +2,15 @@
 
 A local D2 editor for macOS and Windows. Edit the source on the left and see the diagram on the right. The app bundles the D2 WebAssembly engine and works offline. Each document is a UTF-8 `.d2` file.
 
+[Download](https://github.com/armanislam-07/block-diagrams/releases/latest) · [All keyboard shortcuts](docs/keyboard.md) · [Hands-on examples](docs/examples/README.md) · [Build from source](#build-and-verify)
+
+[![Temperature alarm with a decision, alert and database](docs/examples/temperature.svg)](docs/examples/temperature.d2)
+
+[Try the temperature alarm](docs/examples/README.md#2-style-a-temperature-alarm) to practice styling blocks and exporting an image.
+
 ## Install and try it
 
-Download the installer for your platform from [GitHub Releases](https://github.com/armanislam-07/block-diagrams/releases/latest). On macOS, open the DMG and drag Block Diagrams into Applications. On Windows, run the NSIS installer. These are unsigned test builds. Operating systems may display security warnings. The Windows build requires WebView2.
+Download the installer for your platform from [GitHub Releases](https://github.com/armanislam-07/block-diagrams/releases/latest). On Apple silicon Macs, open the DMG and drag Block Diagrams into Applications. On Windows x64, run the NSIS installer. These are unsigned test builds. Operating systems may display security warnings. The Windows build requires WebView2.
 
 Start with this example and save it as `sensor.d2`.
 
@@ -14,6 +20,8 @@ Sensor -> Controller -> Motor
 Controller -> Log
 Log: Records {shape: cylinder}
 ```
+
+![Sensor connected to a controller, motor and log](docs/examples/sensor.svg)
 
 Click a block to jump to its source. Drag to pan, use the zoom controls or pinch to zoom, and use Fit to reset. Focus the preview to pan with the arrow keys. The Horizontal command edits the direction in source. Layout overrides affect the current session and exports. Choose **Use Source Layout** to clear an override.
 
@@ -47,6 +55,8 @@ Click **Style** or press **Mod+Shift+P** to open Properties. Choose a theme for 
 Shift-click more blocks to apply a change to all of them. The panel shows the last selected block. Use **Copy Style** and **Paste Style** to reuse its appearance. Changes are saved in the same D2 source as the diagram. Explicit block colors override theme colors.
 
 ## Keyboard reference
+
+See the [complete keyboard guide](docs/keyboard.md) for platform-specific shortcuts, command IDs and examples of custom bindings.
 
 Use Cmd on macOS and Ctrl on Windows wherever the table says Mod.
 

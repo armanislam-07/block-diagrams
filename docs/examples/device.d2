@@ -1,0 +1,10 @@
+direction: right
+device: Field unit {
+  sensor: Temperature
+  radio: Radio
+  sensor -> radio
+}
+gateway: Gateway
+store: Readings {shape: cylinder}
+device.radio -> gateway: LoRa
+gateway -> store
