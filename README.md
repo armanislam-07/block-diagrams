@@ -1,8 +1,19 @@
-# Block Diagrams
+<p align="center">
+  <img src="icon.svg" width="112" height="112" alt="Block Diagrams logo">
+</p>
+
+<h1 align="center">Block Diagrams</h1>
+
+<p align="center">
+  <strong>Download v1.2.0</strong><br>
+  <a href="https://github.com/armanislam-07/block-diagrams/releases/download/v1.2.0/Block.Diagrams_1.2.0_aarch64.dmg">macOS · Apple silicon (.dmg)</a>
+  &nbsp; | &nbsp;
+  <a href="https://github.com/armanislam-07/block-diagrams/releases/download/v1.2.0/Block.Diagrams_1.2.0_x64-setup.exe">Windows · x64 (.exe)</a>
+</p>
 
 A local D2 editor for macOS and Windows. Edit the source on the left and see the diagram on the right. The app bundles the D2 WebAssembly engine and works offline. Each document is a UTF-8 `.d2` file.
 
-[Download](https://github.com/armanislam-07/block-diagrams/releases/latest) · [All keyboard shortcuts](docs/keyboard.md) · [Hands-on examples](docs/examples/README.md) · [Build from source](#build-and-verify)
+[All keyboard shortcuts](docs/keyboard.md) · [Hands-on examples](docs/examples/README.md) · [Build from source](#build-and-verify)
 
 [![Temperature alarm with a decision, alert and database](docs/examples/temperature.svg)](docs/examples/temperature.d2)
 
