@@ -4,7 +4,7 @@ A local D2 editor for macOS and Windows. Edit the source on the left and see the
 
 ## Install and try it
 
-Download the versioned artifact for your platform from a successful **Desktop** workflow run. Unzip the artifact. On macOS, open the DMG and drag Block Diagrams into Applications. On Windows, run the NSIS installer. These are unsigned test builds. Operating systems may display security warnings. The Windows build requires WebView2.
+Download the installer for your platform from [GitHub Releases](https://github.com/armanislam-07/block-diagrams/releases/latest). On macOS, open the DMG and drag Block Diagrams into Applications. On Windows, run the NSIS installer. These are unsigned test builds. Operating systems may display security warnings. The Windows build requires WebView2.
 
 Start with this example and save it as `sensor.d2`.
 
@@ -40,6 +40,12 @@ Drawing shortcuts apply while the preview has focus. They're also available in *
 
 D2 positions must be nonnegative. Moving past the origin can shift the stored coordinates of other pins together to keep their relative placement intact. In Select mode, drag empty space to pan. Use Fit to see the entire drawing.
 
+## Style blocks and diagrams
+
+Click **Style** or press **Mod+Shift+P** to open Properties. Choose a theme for the diagram, or click a block to change its fill, border and text colors. Choose Default or Mono, adjust the font size, and toggle bold, italic or underline.
+
+Shift-click more blocks to apply a change to all of them. The panel shows the last selected block. Use **Copy Style** and **Paste Style** to reuse its appearance. Changes are saved in the same D2 source as the diagram. Explicit block colors override theme colors.
+
 ## Keyboard reference
 
 Use Cmd on macOS and Ctrl on Windows wherever the table says Mod.
@@ -53,6 +59,7 @@ Use Cmd on macOS and Ctrl on Windows wherever the table says Mod.
 | Mod+1 / Mod+2 | Focus editor or preview |
 | Mod+0 / Mod+= / Mod+- | Fit, zoom in or zoom out |
 | Mod+L | Cycle Dagre, ELK and TALA |
+| Mod+Shift+P | Toggle Properties |
 | Mod+/ | Toggle comments on the current line or selection |
 | Mod+Shift+K | Edit keybindings |
 | Mod+Q | Quit |

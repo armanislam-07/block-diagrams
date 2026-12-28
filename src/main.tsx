@@ -1,4 +1,6 @@
 /// <reference types="vite/client" />
+import { Properties } from "./Properties";
+import { readStyle, styleEdit, type Style } from "./appearance";
 import { Draw } from "./Draw";
 import {
   drawLabels,
@@ -47,6 +49,9 @@ const file = <T,>(op: string, data: unknown = {}) =>
 const mac = navigator.platform.includes("Mac");
 const labels: Record<string, string> = {
   ...drawLabels,
+  properties: "Toggle Properties",
+  copyStyle: "Copy Style",
+  pasteStyle: "Paste Style",
   vim: "Toggle Vim Mode",
   export: "Export…",
   ...formats,
@@ -81,11 +86,21 @@ const labels: Record<string, string> = {
 function App() {
   const [tool, toolState] = useState("");
   const toolRef = useRef("");
-  const [selected, selection] = useState("");
-  const selectedRef = useRef("");
-  const select = (id: string) => {
-    selectedRef.current = id;
-    selection(id);
+  const [ids, selection] = useState<string[]>([]);
+  const [properties, showProperties] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const selected = ids.at(-1) ?? "";
+  const many = useRef<string[]>([]);
+  const select = (id: string, extend = false) => {
+    const next = !id
+      ? []
+      : extend
+        ? many.current.includes(id)
+          ? many.current.filter((v) => v !== id)
+          : [...many.current, id]
+        : [id];
+    many.current = next;
+    selection(next);
   };
   const [snap, toggleSnap] = useState(true);
   const [rename, renaming] = useState(false);
@@ -356,7 +371,10 @@ function App() {
               return pos?.x === r.x && pos.y === r.y;
             }),
           };
-          if (selectedRef.current && !byId.has(selectedRef.current)) select("");
+          if (many.current.some((id) => !byId.has(id))) {
+            many.current = many.current.filter((id) => byId.has(id));
+            selection(many.current);
+          }
           setSheet(drawing);
           if (before && toolRef.current && source.trim() && active && locked) {
             const w = panel.clientWidth,
@@ -407,6 +425,7 @@ function App() {
       drawing = null;
       setSheet(null);
       choose("");
+      showProperties(false);
       move(fit);
       position("Ln 1, Col 1");
       setDoc(next);
@@ -476,9 +495,30 @@ function App() {
       if (snapshot.path !== path) await file("remember");
       return current.text === current.base;
     }
+    let clipboard: Style | undefined;
     async function command(id: string) {
       warn("");
       pick(false);
+      if (id === "properties") {
+        choose("select");
+        showProperties((v) => !v);
+        return;
+      }
+      if (id === "copyStyle" || id === "pasteStyle") {
+        const last = many.current.at(-1);
+        if (!last || !drawing || !output) {
+          warn("Select a block first.");
+          return;
+        }
+        if (id === "copyStyle") {
+          clipboard = readStyle(drawing, last);
+          setCopied(!!clipboard);
+          warn("Style copied");
+        } else if (clipboard)
+          submit.current(styleEdit(many.current, clipboard));
+        else warn("Copy a style first.");
+        return;
+      }
       if (Object.hasOwn(drawLabels, id)) {
         if (id === "undoEdit" || id === "redoEdit") {
           (id === "undoEdit" ? undo : redo)(view);
@@ -486,6 +526,7 @@ function App() {
         }
         if (id === "browse") {
           choose("");
+          showProperties(false);
           return;
         }
         if (id === "snap") {
@@ -498,11 +539,18 @@ function App() {
             drawing = { ...drawing, box: emptyBox() };
             setSheet(drawing);
           }
-          if (id !== "select") select("");
+          if (id !== "select") {
+            select("");
+            showProperties(false);
+          } else if (!toolRef.current) showProperties(true);
           choose(id);
           return;
         }
-        const block = selectedRef.current;
+        if (many.current.length > 1) {
+          warn("Select just one block for that action.");
+          return;
+        }
+        const block = many.current.at(-1);
         if (!block || !drawing?.regions.some((r) => r.id === block)) {
           warn("Select a block with V first.");
           return;
@@ -757,7 +805,7 @@ function App() {
           {button("overwrite")}
         </aside>
       )}
-      <section>
+      <section className={properties ? "with-properties" : ""}>
         <div className="source">
           <h4>
             D2 SOURCE{" "}
@@ -794,6 +842,13 @@ function App() {
               +
             </button>
             {button("fit")}
+            <button
+              aria-pressed={properties}
+              title="Toggle Properties"
+              onClick={() => run.current("properties")}
+            >
+              Style
+            </button>
           </div>
           <div className="drawbar" aria-label="Drawing tools" role="toolbar">
             {[
@@ -818,7 +873,9 @@ function App() {
           </div>
           {tool && (
             <div className="drawstatus">
-              {selected ? (
+              {ids.length > 1 ? (
+                <>{ids.length} selected · choose Style to edit together</>
+              ) : selected ? (
                 <>
                   {selected} {button("rename")}
                   {button("unpin")}
@@ -952,6 +1009,7 @@ function App() {
                 camera={camera}
                 tool={tool}
                 selected={selected}
+                ids={ids}
                 snap={snap}
                 panel={canvas}
                 choose={(id) => run.current(id)}
@@ -967,6 +1025,17 @@ function App() {
             )}
           </div>
         </div>
+        {properties && sheet && (
+          <Properties
+            key={JSON.stringify(ids)}
+            sheet={sheet}
+            ids={ids}
+            disabled={!ready}
+            submit={(a) => submit.current(a)}
+            action={(id) => run.current(id)}
+            copied={copied}
+          />
+        )}
       </section>
       {picker !== false && (
         <Picker

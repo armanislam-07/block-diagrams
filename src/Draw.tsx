@@ -20,6 +20,7 @@ export function Draw({
   camera,
   tool,
   selected,
+  ids,
   snap,
   panel,
   choose,
@@ -34,10 +35,11 @@ export function Draw({
   camera: typeof fit;
   tool: string;
   selected: string;
+  ids: string[];
   snap: boolean;
   panel: RefObject<HTMLDivElement | null>;
   choose: (id: string) => void;
-  select: (id: string) => void;
+  select: (id: string, extend?: boolean) => void;
   submit: (edit: Edit) => void;
   pan: (dx: number, dy: number) => void;
   rename: boolean;
@@ -149,6 +151,10 @@ export function Draw({
     panel.current?.focus();
     const p = point(e),
       b = find(p);
+    if (e.shiftKey && tool === "select" && b) {
+      select(b.id, true);
+      return;
+    }
     const resize = (e.target as Element).hasAttribute("data-grip");
     const mode =
       e.button === 1
@@ -257,6 +263,19 @@ export function Draw({
             ")",
         }}
       >
+        {ids.length > 1 &&
+          sheet.regions
+            .filter((r) => ids.includes(r.id) && r.id !== selected)
+            .map((r) => (
+              <rect
+                key={r.id}
+                className="outline"
+                x={r.x}
+                y={r.y}
+                width={r.width}
+                height={r.height}
+              />
+            ))}
         {outline && (
           <>
             <rect
@@ -266,7 +285,7 @@ export function Draw({
               width={outline.width}
               height={outline.height}
             />
-            {tool === "select" && !pending && (
+            {tool === "select" && ids.length === 1 && !pending && (
               <rect
                 data-grip=""
                 x={outline.x + outline.width - 7}

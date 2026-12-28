@@ -168,6 +168,9 @@ fn main() {
                 .build()?;
             let draw = SubmenuBuilder::new(app, "Draw")
                 .text("select", "Select and Move")
+                .text("properties", "Toggle Properties")
+                .text("copyStyle", "Copy Style")
+                .text("pasteStyle", "Paste Style")
                 .text("rect", "Rectangle")
                 .text("diamond", "Diamond")
                 .text("oval", "Ellipse")

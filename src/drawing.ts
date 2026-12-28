@@ -1,3 +1,4 @@
+import type { Appearance } from "./appearance";
 import type { CompileResponse } from "@d2lang/d2";
 import type { Region } from "./navigation";
 import type { fit } from "./model";
@@ -44,6 +45,7 @@ export const drawKeys: Record<string, string> = {
 export type Point = { x: number; y: number };
 export type Box = Point & { width: number; height: number };
 export type Edit =
+  | Appearance
   | { kind: "create"; shape: string; id: string; label: string; box: Box }
   | { kind: "move" | "resize"; id: string; box: Box }
   | { kind: "connect"; id: string; to: string }
@@ -114,7 +116,11 @@ type Entry = {
   range: string;
   key?: { range: string };
   edges?: { src?: { range: string }; dst?: { range: string } }[];
-  value?: LabelValue & { map?: Ast; number?: { range: string } };
+  value?: LabelValue & {
+    map?: Ast;
+    number?: { range: string };
+    boolean?: { range: string };
+  };
 };
 type Ast = { nodes?: { map_key?: Entry }[] };
 const quote = (text: string) => JSON.stringify(text).replaceAll("$", "\\$");
@@ -179,6 +185,36 @@ export function rewrite(
   function read(range: string) {
     const { from, to } = bounds(range);
     return source.slice(from, to);
+  }
+  if (edit.kind === "appearance") {
+    const values = edit.values;
+    const targets = new Map<string, ReturnType<typeof bounds>>();
+    function scan(ast: Ast, prefix = "") {
+      for (const { map_key: k } of ast.nodes ?? []) {
+        if (!k?.key || k.edges?.length) continue;
+        let key = prefix + read(k.key.range);
+        if (key === "vars.d2-config.theme-id") key = "vars.d2-config.theme";
+        if (k.value?.map) {
+          scan(k.value.map, key + ".");
+          continue;
+        }
+        if (!Object.hasOwn(values, key)) continue;
+        const scalar = Object.values(k.value ?? {})[0];
+        if (scalar && "range" in scalar && typeof scalar.range === "string")
+          targets.set(key, bounds(scalar.range));
+      }
+    }
+    scan(result.graph.ast);
+    let next = source;
+    for (const [key, { from, to }] of [...targets].sort(
+      (a, b) => b[1].from - a[1].from,
+    )) {
+      next = next.slice(0, from) + edit.values[key] + next.slice(to);
+    }
+    const extra = Object.entries(edit.values)
+      .filter(([key]) => !targets.has(key))
+      .map(([k, v]) => k + ": " + v);
+    return extra.length ? add(next, extra) : next;
   }
   const neighbors = new Set<string>(),
     declared = new Set<string>();

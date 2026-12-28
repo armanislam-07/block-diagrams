@@ -1,6 +1,9 @@
 import { drawKeys } from "./drawing";
 export const defaults: Record<string, string> = {
   ...drawKeys,
+  properties: "Mod+Shift+p",
+  copyStyle: "",
+  pasteStyle: "",
   vim: "",
   export: "Mod+e",
   exportPNG: "",

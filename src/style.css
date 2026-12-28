@@ -368,3 +368,160 @@ button:focus-visible {
 .drawing form button {
   padding: 6px 10px;
 }
+.with-properties .source {
+  width: 32%;
+  max-width: calc(80% - 234px);
+}
+.properties {
+  width: 234px;
+  max-width: 36vw;
+  overflow: auto;
+  background: #f8fafb;
+  border-left: 1px solid #cfdce2;
+  font-size: 13px;
+}
+.prop-title,
+.type-buttons,
+.paint,
+.typography,
+.copy-style,
+.swatches,
+.paints {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.prop-title {
+  padding: 7px 13px;
+  background: white;
+  border-bottom: 1px solid #dae4ea;
+}
+.properties button {
+  color: #274050;
+  background: #e4edf1;
+  padding: 6px 9px;
+  font-size: 12px;
+}
+.properties button:disabled {
+  opacity: 0.5;
+}
+.properties button:hover:not(:disabled) {
+  background: #c8eee8;
+}
+.properties button[aria-pressed="true"],
+.properties button[aria-pressed="true"]:hover,
+.tools button[aria-pressed="true"] {
+  background: #12685e;
+  color: white;
+}
+.properties fieldset {
+  margin: 0;
+  border: none;
+  padding: 12px;
+  min-width: 0;
+}
+.properties select {
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid #cbd8df;
+  border-radius: 5px;
+  padding: 5px;
+  max-width: 100%;
+}
+.properties .theme select {
+  display: block;
+  margin: 6px 0 10px;
+  width: 100%;
+}
+.selection {
+  padding: 6px 9px;
+  border-radius: 5px;
+  background: #e0f2ec;
+  color: #115c50;
+  overflow-wrap: anywhere;
+}
+.prop-group {
+  margin: 13px 0;
+  border-bottom: 1px solid #dce5eb;
+  padding-bottom: 12px;
+}
+.prop-group h5 {
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #496474;
+  margin: 0 0 9px;
+}
+.swatches button {
+  border: 2px solid;
+  border-radius: 50%;
+  width: 25px;
+  height: 25px;
+  padding: 0;
+}
+.swatches button:hover {
+  outline: 2px solid #668095;
+  outline-offset: 2px;
+}
+.paints,
+.type-buttons {
+  margin-top: 10px;
+}
+.paint {
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  flex: 1;
+}
+.paint input {
+  cursor: pointer;
+  width: 100%;
+  height: 29px;
+  border: 0;
+  padding: 0;
+  background: none;
+}
+.type-buttons button,
+.copy-style button,
+.typography select {
+  flex: 1;
+}
+.type-buttons .bold {
+  font-weight: 800;
+}
+.type-buttons .italic {
+  font-style: italic;
+}
+.type-buttons .underline {
+  text-decoration: underline;
+}
+.range {
+  display: block;
+}
+.range output {
+  float: right;
+  font-variant-numeric: tabular-nums;
+}
+.range input {
+  display: block;
+  width: 100%;
+  margin: 4px 0 11px;
+}
+.properties input {
+  accent-color: #13685d;
+}
+@media (max-width: 850px) {
+  .with-properties .source {
+    width: 24%;
+  }
+  .properties {
+    width: 212px;
+  }
+  .swatches,
+  .typography,
+  .copy-style {
+    flex-wrap: wrap;
+  }
+}
