@@ -1,4 +1,16 @@
 /// <reference types="vite/client" />
+import { Draw } from "./Draw";
+import {
+  drawLabels,
+  shapes,
+  preserve,
+  rebase,
+  rewrite,
+  pinned,
+  type Edit,
+  type Sheet,
+} from "./drawing";
+import { isolateHistory, undo, redo } from "@codemirror/commands";
 import { hit, type Region } from "./navigation";
 import { createRoot } from "react-dom/client";
 import { useEffect, useRef, useState } from "react";
@@ -34,6 +46,7 @@ const file = <T,>(op: string, data: unknown = {}) =>
   invoke<T>("file", { op, data });
 const mac = navigator.platform.includes("Mac");
 const labels: Record<string, string> = {
+  ...drawLabels,
   vim: "Toggle Vim Mode",
   export: "Export…",
   ...formats,
@@ -66,6 +79,18 @@ const labels: Record<string, string> = {
   vertical: "Vertical",
 };
 function App() {
+  const [tool, toolState] = useState("");
+  const toolRef = useRef("");
+  const [selected, selection] = useState("");
+  const selectedRef = useRef("");
+  const select = (id: string) => {
+    selectedRef.current = id;
+    selection(id);
+  };
+  const [snap, toggleSnap] = useState(true);
+  const [rename, renaming] = useState(false);
+  const [sheet, setSheet] = useState<Sheet | null>(null);
+  const submit = useRef<(edit: Edit) => void>(() => {});
   const canvas = useRef<HTMLDivElement>(null);
   const drag = useRef<{
     x: number;
@@ -156,6 +181,105 @@ function App() {
       move((v) => zoom(v, ratio));
     });
 
+    let drawing: Sheet | null = null;
+    let editing = false;
+    let shiftNext = { x: 0, y: 0 };
+    const emptyBox = () =>
+      [1000, 1000, panel.clientWidth || 600, panel.clientHeight || 500].join(
+        " ",
+      );
+    function choose(id: string) {
+      toolRef.current = id;
+      toolState(id);
+      renaming(false);
+      if (!id) select("");
+      panel.focus();
+    }
+    async function compile(source: string) {
+      const hasPosition = /\b(?:left|top)\s*:/i.test(source);
+      const result = await d2.compile(
+        source,
+        hasPosition ? { layout: "tala" } : layout ? { layout } : {},
+      );
+      if (hasPosition && !pinned(result) && layout !== "tala")
+        return d2.compile(source, layout ? { layout } : {});
+      return result;
+    }
+    submit.current = (action) => {
+      const { edit, shift } = rebase(action);
+      const snapshot = drawing;
+      if (!snapshot || editing || snapshot.source !== view.state.doc.toString())
+        return;
+      editing = true;
+      const version = rev;
+      enqueue(async () => {
+        try {
+          const next = rewrite(snapshot, edit, shift);
+          if (next === snapshot.source) return;
+          const checked = next.trim() ? await compile(next) : null;
+          if (version !== rev || snapshot !== drawing) {
+            warn("Source changed. Try the edit again.");
+            return;
+          }
+          if (
+            edit.kind === "remove" &&
+            checked?.diagram.shapes?.some((s) => s.id === edit.id)
+          )
+            throw Error(
+              "Other references remain. Remove this block in source.",
+            );
+          if (
+            edit.kind === "remove" &&
+            snapshot.result?.diagram.shapes?.some(
+              (old) =>
+                old.id !== edit.id &&
+                !checked?.diagram.shapes?.some((s) => old.id === s.id),
+            )
+          )
+            throw Error(
+              "Cannot remove without affecting another block. Edit the D2 source.",
+            );
+          if (edit.kind === "move" || edit.kind === "create") {
+            const placed = checked?.diagram.shapes?.find(
+              (s) => s.id === edit.id,
+            );
+            if (
+              !placed?.pos ||
+              Math.abs(placed.pos.x - edit.box.x) > 1 ||
+              Math.abs(placed.pos.y - edit.box.y) > 1
+            )
+              throw Error(
+                "D2 cannot pin this block here. Try a top-level block.",
+              );
+          }
+          let from = 0,
+            end = snapshot.source.length,
+            stop = next.length;
+          while (
+            from < end &&
+            from < stop &&
+            next[from] === snapshot.source[from]
+          )
+            from++;
+          while (
+            end > from &&
+            stop > from &&
+            next[stop - 1] === snapshot.source[end - 1]
+          ) {
+            end--;
+            stop--;
+          }
+          shiftNext = shift;
+          view.dispatch({
+            changes: { from, to: end, insert: next.slice(from, stop) },
+            annotations: isolateHistory.of("full"),
+          });
+          if (edit.kind === "remove") select("");
+        } finally {
+          editing = false;
+        }
+      });
+    };
     let output = "";
     let nodes: string[] = [];
     let active: Overlay | null = null,
@@ -196,14 +320,14 @@ function App() {
       setReady(false);
       setFrame(null);
       setHover(undefined);
+      const shift = shiftNext;
+      shiftNext = { x: 0, y: 0 };
       const id = ++rev;
       clearTimeout(timer);
       timer = window.setTimeout(async () => {
         const source = view.state.doc.toString();
         try {
-          const result = source.trim()
-            ? await d2.compile(source, layout ? { layout } : {})
-            : null;
+          const result = source.trim() ? await compile(source) : null;
           if (id !== rev) return;
           const image = result
             ? await d2.render(result.diagram, result.renderOptions)
@@ -216,6 +340,33 @@ function App() {
           if (id !== rev) return;
           active = result ? overlay(source, result, image) : null;
           setFrame(active);
+          const locked = result && pinned(result);
+          setEngine(locked ? "TALA · pinned" : layout || "Auto");
+          const before = drawing;
+          const box = active?.box ?? emptyBox();
+          const byId = new Map(
+            result?.diagram.shapes?.map((s) => [s.id, s.pos]),
+          );
+          drawing = {
+            source,
+            result,
+            box,
+            regions: (active?.regions ?? []).filter((r) => {
+              const pos = byId.get(r.id);
+              return pos?.x === r.x && pos.y === r.y;
+            }),
+          };
+          if (selectedRef.current && !byId.has(selectedRef.current)) select("");
+          setSheet(drawing);
+          if (before && toolRef.current && source.trim() && active && locked) {
+            const w = panel.clientWidth,
+              h = panel.clientHeight;
+            if (w && h) move((v) => preserve(before.box, box, w, h, v, shift));
+          } else if (
+            !source.trim() ||
+            (before?.result && pinned(before.result) && !locked)
+          )
+            move(fit);
           output = image;
           setReady(!!output);
           show(
@@ -253,6 +404,9 @@ function App() {
       view?.destroy();
       nodes = [];
       current = next;
+      drawing = null;
+      setSheet(null);
+      choose("");
       move(fit);
       position("Ln 1, Col 1");
       setDoc(next);
@@ -325,6 +479,40 @@ function App() {
     async function command(id: string) {
       warn("");
       pick(false);
+      if (Object.hasOwn(drawLabels, id)) {
+        if (id === "undoEdit" || id === "redoEdit") {
+          (id === "undoEdit" ? undo : redo)(view);
+          return;
+        }
+        if (id === "browse") {
+          choose("");
+          return;
+        }
+        if (id === "snap") {
+          toggleSnap((v) => !v);
+          choose(toolRef.current || "select");
+          return;
+        }
+        if (id === "select" || id === "connect" || Object.hasOwn(shapes, id)) {
+          if (!view.state.doc.length && drawing) {
+            drawing = { ...drawing, box: emptyBox() };
+            setSheet(drawing);
+          }
+          if (id !== "select") select("");
+          choose(id);
+          return;
+        }
+        const block = selectedRef.current;
+        if (!block || !drawing?.regions.some((r) => r.id === block)) {
+          warn("Select a block with V first.");
+          return;
+        }
+        choose("select");
+        if (id === "rename") renaming(true);
+        else if (id === "remove" || id === "unpin")
+          submit.current({ kind: id, id: block });
+        return;
+      }
       if (id === "export" || isFormat(id)) {
         if (!output) {
           warn("Wait for a valid diagram before exporting.");
@@ -400,6 +588,10 @@ function App() {
             id === "auto"
               ? undefined
               : engines[layout ? (engines.indexOf(layout) + 1) % 3 : 0];
+          if (drawing?.result && pinned(drawing.result))
+            warn(
+              "Pinned blocks need TALA. Auto position (A) releases a selected block.",
+            );
           setEngine(layout || "Auto");
           render();
           return;
@@ -467,6 +659,27 @@ function App() {
     }
     function key(e: KeyboardEvent) {
       if (document.querySelector("dialog[open]")) return;
+      if (e.target instanceof HTMLInputElement && e.target.name === "label")
+        return;
+      if (
+        document.activeElement === panel &&
+        !e.altKey &&
+        !e.metaKey &&
+        !e.ctrlKey
+      ) {
+        const token =
+          e.key === "Backspace"
+            ? "Delete"
+            : e.key.length === 1
+              ? e.key.toLowerCase()
+              : e.key;
+        const id = Object.keys(drawLabels).find((k) => shortcuts[k] === token);
+        if (id) {
+          e.preventDefault();
+          if (!e.repeat) run.current(id);
+          return;
+        }
+      }
       if (document.activeElement === panel && e.key.startsWith("Arrow")) {
         e.preventDefault();
         move((v) => ({
@@ -485,6 +698,11 @@ function App() {
           "Mod+" + (e.shiftKey ? "Shift+" : "") + e.key.toLowerCase(),
       );
       if (id) {
+        if (
+          (id === "undoEdit" || id === "redoEdit") &&
+          document.activeElement !== panel
+        )
+          return;
         e.preventDefault();
         e.stopPropagation();
         run.current(id);
@@ -577,6 +795,44 @@ function App() {
             </button>
             {button("fit")}
           </div>
+          <div className="drawbar" aria-label="Drawing tools" role="toolbar">
+            {[
+              "select",
+              "rect",
+              "diamond",
+              "oval",
+              "databaseTool",
+              "textTool",
+              "connect",
+              ...(tool ? ["snap", "browse"] : []),
+            ].map((id) => (
+              <button
+                key={id}
+                title={drawLabels[id] + " (" + keys[id] + ")"}
+                aria-pressed={id === "snap" ? snap : tool === id}
+                onClick={() => run.current(id)}
+              >
+                {drawLabels[id]} <kbd>{keys[id].toUpperCase()}</kbd>
+              </button>
+            ))}
+          </div>
+          {tool && (
+            <div className="drawstatus">
+              {selected ? (
+                <>
+                  {selected} {button("rename")}
+                  {button("unpin")}
+                  {button("remove")}
+                </>
+              ) : tool === "select" ? (
+                "Drag a block to pin it. Drag empty space to pan."
+              ) : tool === "connect" ? (
+                "Click two blocks or drag between them."
+              ) : (
+                "Drag to draw, then enter a label."
+              )}
+            </div>
+          )}
           <div
             className="canvas"
             style={{ cursor: hover?.target ? "pointer" : undefined }}
@@ -683,11 +939,31 @@ function App() {
                   </svg>
                 )}
               </div>
-            ) : (
+            ) : tool ? null : (
               <article>
                 Type <code>a → b</code> using <code>-&gt;</code> to connect two
                 blocks.
               </article>
+            )}
+            {tool && sheet && (
+              <Draw
+                key={tool}
+                sheet={sheet}
+                camera={camera}
+                tool={tool}
+                selected={selected}
+                snap={snap}
+                panel={canvas}
+                choose={(id) => run.current(id)}
+                select={select}
+                submit={(edit) => submit.current(edit)}
+                pan={(dx, dy) =>
+                  move((v) => ({ ...v, x: v.x + dx, y: v.y + dy }))
+                }
+                rename={rename}
+                finish={() => renaming(false)}
+                disabled={!!error || (!ready && !!doc.text.trim())}
+              />
             )}
           </div>
         </div>

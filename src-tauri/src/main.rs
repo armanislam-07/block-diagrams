@@ -166,6 +166,21 @@ fn main() {
                 .text("layout", "Cycle Layout")
                 .text("editKeys", "Open Keybindings")
                 .build()?;
+            let draw = SubmenuBuilder::new(app, "Draw")
+                .text("select", "Select and Move")
+                .text("rect", "Rectangle")
+                .text("diamond", "Diamond")
+                .text("oval", "Ellipse")
+                .text("databaseTool", "Database")
+                .text("textTool", "Text")
+                .text("connect", "Connect")
+                .separator()
+                .text("rename", "Rename Block")
+                .text("unpin", "Auto Position")
+                .text("remove", "Delete Block")
+                .text("snap", "Toggle Grid Snapping")
+                .text("browse", "Browse")
+                .build()?;
             let edit = SubmenuBuilder::new(app, "Edit")
                 .undo()
                 .redo()
@@ -186,7 +201,7 @@ fn main() {
                 .text("database", "Insert Database")
                 .build()?;
             MenuBuilder::new(app)
-                .items(&[&appmenu, &file, &edit, &navigation])
+                .items(&[&appmenu, &file, &edit, &navigation, &draw])
                 .build()
         })
         .on_menu_event(|app, event| {

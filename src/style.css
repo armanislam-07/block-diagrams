@@ -271,3 +271,100 @@ button:focus-visible {
     max-width: 100%;
   }
 }
+.drawbar,
+.drawstatus {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 5px 9px;
+  background: #fff;
+  border-bottom: 1px solid #dbe4e8;
+}
+.drawbar button,
+.drawstatus button {
+  font: 12px system-ui;
+  color: #264557;
+  background: #edf3f6;
+  padding: 5px 7px;
+}
+.drawbar button:hover,
+.drawstatus button:hover {
+  background: #c8eee8;
+}
+.drawbar button[aria-pressed="true"] {
+  color: white;
+  background: #12685e;
+}
+.drawbar kbd {
+  font-size: 10px;
+  color: inherit;
+  opacity: 0.78;
+}
+.drawstatus {
+  min-height: 38px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  background: #ecf7f5;
+  color: #18584e;
+}
+.drawing {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: crosshair;
+}
+.drawing.select {
+  cursor: default;
+}
+.drawing svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.drawing rect,
+.drawing line {
+  stroke: #067b70;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  fill: #16aa971c;
+}
+.drawing .outline {
+  stroke-dasharray: 6 3;
+  pointer-events: none;
+}
+.drawing rect[data-grip] {
+  fill: white;
+  cursor: nwse-resize;
+}
+.drawing line {
+  stroke: #cb4269;
+  stroke-width: 1.5;
+}
+.drawing form {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  background: white;
+  box-shadow: 0 4px 25px #173e4c36;
+  border: 1px solid #9ac9c3;
+  border-radius: 10px;
+  padding: 8px;
+  width: min(95%, 370px);
+}
+.drawing input {
+  min-width: 0;
+  flex: 1;
+  font: 14px system-ui;
+  padding: 6px;
+  border: 1px solid #139885;
+  border-radius: 4px;
+}
+.drawing form button {
+  padding: 6px 10px;
+}

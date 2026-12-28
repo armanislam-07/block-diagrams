@@ -1,4 +1,6 @@
+import { drawKeys } from "./drawing";
 export const defaults: Record<string, string> = {
+  ...drawKeys,
   vim: "",
   export: "Mod+e",
   exportPNG: "",
@@ -42,13 +44,16 @@ export function bindings(text: string) {
     if (
       !Object.hasOwn(defaults, id) ||
       typeof value !== "string" ||
-      !/^Mod\+(Shift\+)?[a-z0-9=,\/-]$/i.test(value)
+      (!(
+        Object.hasOwn(drawKeys, id) &&
+        /^(?:[a-z]|Enter|Escape|Delete)$/.test(value)
+      ) &&
+        !/^Mod\+(Shift\+)?[a-z0-9=,\/-]$/i.test(value))
     )
       throw Error("Invalid shortcut");
-    result[id] = value
-      .toLowerCase()
-      .replace("mod", "Mod")
-      .replace("shift", "Shift");
+    result[id] = !value.toLowerCase().startsWith("mod+")
+      ? value
+      : value.toLowerCase().replace("mod", "Mod").replace("shift", "Shift");
   }
   if (
     new Set(Object.values(result).filter(Boolean)).size !==

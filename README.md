@@ -17,6 +17,29 @@ Log: Records {shape: cylinder}
 
 Click a block to jump to its source. Drag to pan, use the zoom controls or pinch to zoom, and use Fit to reset. Focus the preview to pan with the arrow keys. The Horizontal command edits the direction in source. Layout overrides affect the current session and exports. Choose **Use Source Layout** to clear an override.
 
+## Draw directly in the preview
+
+Click **Rectangle** or press Mod+2 and then R. Drag from one corner to the other, enter the label and press Enter. A click without dragging creates a default-sized block. The editor inserts plain D2 with a stable ID, label, shape, size and position. You can keep typing D2 alongside the drawn blocks.
+
+Drawing shortcuts apply while the preview has focus. They're also available in **Draw** and the command palette.
+
+| Key | Action |
+| --- | --- |
+| V | Select a block. Drag it to move it or use its lower-right handle to resize it |
+| R / D / O | Draw a rectangle, diamond or ellipse |
+| B / T | Draw a database or text |
+| C | Connect two blocks by clicking them in order or dragging between them |
+| Enter | Rename the selected block without changing its ID or connections |
+| Delete or Backspace | Remove the selected block and its simple connections |
+| A | Return the selected block to automatic positioning |
+| G | Toggle the 10-unit grid and alignment guides. Hold Alt or Option to bypass snapping |
+| Mod+Z / Mod+Shift+Z | Undo or redo a visual edit |
+| Escape | Cancel the label prompt or leave drawing mode for click-to-code navigation |
+
+**Automatic and manual layout can coexist.** Drawn blocks and blocks you drag have explicit `left` and `top` values. The app uses TALA while any block is pinned. Unpinned nodes still flow automatically. Select a block and press A, or remove both properties in source, to release it without changing its size. Once the last pin is removed, the previous layout selection applies again. Other D2 viewers also need TALA to honor these coordinates.
+
+D2 positions must be nonnegative. Moving past the origin can shift the stored coordinates of other pins together to keep their relative placement intact. In Select mode, drag empty space to pan. Use Fit to see the entire drawing.
+
 ## Keyboard reference
 
 Use Cmd on macOS and Ctrl on Windows wherever the table says Mod.
@@ -59,7 +82,7 @@ The application configuration folder contains the shortcut file, recent paths an
 ### Limits
 
 - One active document and the root diagram. Local imports and multi-board browsing are outside v1.
-- D2 positions individual nodes. A syntax error keeps the last valid image visible and disables source navigation and export until corrected.
+- Visual editing works best on ordinary top-level blocks. D2 may reject pins inside containers. Edit chained connections, generated nodes and complex container deletions in source. A syntax error keeps the last valid image visible and disables drawing, navigation and export until corrected.
 - Generated nodes and ambiguous source references may lack a jump target. Hit testing uses block bounds. Use Fit if navigation appears misaligned after dragging.
 - PNG output is limited to 16,384 pixels per side and 16,777,216 pixels overall. Choose a smaller scale or SVG for larger diagrams.
 
@@ -87,6 +110,7 @@ Run this checklist on each target OS before distributing a release.
 - [ ] Open the example, edit, save, restart and reopen. Check LF and CRLF documents and a Unicode path.
 - [ ] Confirm Vim starts off. Toggle it, exercise Normal, Visual, Insert, undo, `:w` and Mod+K, then restart and verify persistence. Disable it and type normally.
 - [ ] Navigate all controls by keyboard. Check focus indicators, palette search and scrolling, snippet fields, invalid shortcuts and live reload.
+- [ ] Draw and label two blocks, connect them, resize, move, undo and redo. Save and reopen. Release one pin, then both, and verify automatic layout resumes.
 - [ ] Try all layouts, pan and zoom at normal and high display scaling. Click nested blocks after dragging. Confirm dragging alone never moves the cursor.
 - [ ] Introduce an error and check the last image stays visible. Repair it, export SVG and all PNG scales and paste Copy PNG into a native app.
 - [ ] Test external edits, cancelled saves and crash recovery using disposable files. Confirm no silent overwrite.
