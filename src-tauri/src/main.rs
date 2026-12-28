@@ -175,6 +175,7 @@ fn main() {
                 .paste()
                 .select_all()
                 .separator()
+                .text("vim", "Toggle Vim Mode")
                 .text("comment", "Toggle Line Comment")
                 .text("complete", "Complete Node Name")
                 .separator()

@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { D2 } from "@d2lang/d2";
+import { CodeMirror, vim } from "@replit/codemirror-vim";
+import { Compartment } from "@codemirror/state";
 import { basicSetup, EditorView } from "codemirror";
 import { setDiagnostics } from "@codemirror/lint";
 import { bindings, defaults, serialize } from "./model";
@@ -32,6 +34,7 @@ const file = <T,>(op: string, data: unknown = {}) =>
   invoke<T>("file", { op, data });
 const mac = navigator.platform.includes("Mac");
 const labels: Record<string, string> = {
+  vim: "Toggle Vim Mode",
   export: "Export…",
   ...formats,
   comment: "Toggle Line Comment",
@@ -80,6 +83,7 @@ function App() {
   const [engine, setEngine] = useState("Auto");
   const [cursor, position] = useState("Ln 1, Col 1");
   const [picker, pick] = useState<string[] | null | false | "export">(false);
+  const [vimEnabled, showVim] = useState(false);
   const [ready, setReady] = useState(false);
 
   const recentPath = useRef("");
@@ -96,6 +100,17 @@ function App() {
   const [keyError, keyWarn] = useState("");
   useEffect(() => {
     const d2 = new D2();
+    const vimSlot = new Compartment();
+    let enabled = false;
+    try {
+      enabled = localStorage.getItem("vim") === "true";
+    } catch {
+      warn("Unable to load Vim preference");
+    }
+    showVim(enabled);
+    const vimExtension = () => (enabled ? vim({ status: true }) : []);
+    CodeMirror.commands.save = () => run.current("save");
+
     let layout: (typeof engines)[number] | undefined;
     const panel = canvas.current!;
     panel.addEventListener(
@@ -248,6 +263,11 @@ function App() {
         parent: editor.current!,
         doc: next.text,
         extensions: [
+          vimSlot.of(vimExtension()),
+          EditorView.contentAttributes.of({
+            "aria-label": "D2 source",
+            spellcheck: "false",
+          }),
           basicSetup,
           navigationMark,
           language,
@@ -331,6 +351,17 @@ function App() {
         return;
       }
       switch (id) {
+        case "vim":
+          enabled = !enabled;
+          view.dispatch({ effects: vimSlot.reconfigure(vimExtension()) });
+          showVim(enabled);
+          view.focus();
+          try {
+            localStorage.setItem("vim", String(enabled));
+          } catch {
+            warn("Vim preference could not be saved");
+          }
+          return;
         case "comment":
           view.focus();
           toggleLineComment(view);
@@ -510,7 +541,17 @@ function App() {
       )}
       <section>
         <div className="source">
-          <h4>D2 SOURCE</h4>
+          <h4>
+            D2 SOURCE{" "}
+            <button
+              className="vim-toggle"
+              aria-pressed={vimEnabled}
+              title="Toggle Vim Mode"
+              onClick={() => run.current("vim")}
+            >
+              Vim {vimEnabled ? "on" : "off"}
+            </button>
+          </h4>
           <div ref={editor} />
         </div>
         <div className="preview">
@@ -519,11 +560,19 @@ function App() {
             <button title="Cycle Layout" onClick={() => run.current("layout")}>
               {engine} ↻
             </button>
-            <button title="Zoom Out" onClick={() => run.current("zoomOut")}>
+            <button
+              aria-label="Zoom out"
+              title="Zoom Out"
+              onClick={() => run.current("zoomOut")}
+            >
               −
             </button>
             {Math.round(camera.z * 100)}%
-            <button title="Zoom In" onClick={() => run.current("zoomIn")}>
+            <button
+              aria-label="Zoom in"
+              title="Zoom In"
+              onClick={() => run.current("zoomIn")}
+            >
               +
             </button>
             {button("fit")}
@@ -534,10 +583,11 @@ function App() {
             ref={canvas}
             tabIndex={0}
             aria-label="Preview"
+            role="region"
             onPointerDown={(e) => {
               if (e.button > 1) return;
               e.preventDefault();
-              e.currentTarget.setPointerCapture(e.pointerId);
+
               e.currentTarget.focus();
               setHover(undefined);
               drag.current = {
@@ -567,7 +617,12 @@ function App() {
                 jump.current(d.frame, d.target);
             }}
             onLostPointerCapture={() => (drag.current = null)}
-            onPointerLeave={() => setHover(undefined)}
+            onPointerCancel={() => (drag.current = null)}
+            onPointerLeave={(e) => {
+              setHover(undefined);
+              if (!e.currentTarget.hasPointerCapture(e.pointerId))
+                drag.current = null;
+            }}
             onPointerMove={(e) => {
               const d = drag.current;
               if (!d) {
@@ -582,13 +637,12 @@ function App() {
                   );
                 return;
               }
-              if (!e.buttons) {
-                drag.current = null;
-                return;
-              }
+              if (!e.buttons) return;
               const dx = e.clientX - d.x,
                 dy = e.clientY - d.y;
               if (!d.panning && !moved(dx, dy)) return;
+              if (!e.currentTarget.hasPointerCapture(e.pointerId))
+                e.currentTarget.setPointerCapture(e.pointerId);
               d.panning = true;
               d.x = e.clientX;
               d.y = e.clientY;
@@ -686,7 +740,7 @@ function App() {
         <b>
           {doc.text !== doc.base ? "Unsaved" : doc.path ? "Saved" : "New file"}
         </b>{" "}
-        {notice || keyError || error || "D2 · Local"}
+        <span role="status">{notice || keyError || error || "D2 · Local"}</span>
         <small>
           {cursor} · {engine} · {Math.round(camera.z * 100)}%
         </small>

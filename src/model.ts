@@ -1,4 +1,5 @@
 export const defaults: Record<string, string> = {
+  vim: "",
   export: "Mod+e",
   exportPNG: "",
   exportSVG: "",

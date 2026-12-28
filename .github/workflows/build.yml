@@ -22,6 +22,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy,rustfmt
+      - id: version
+        shell: bash
+        run: echo "number=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
@@ -33,6 +36,6 @@ jobs:
       - run: npm run tauri -- build --bundles ${{ matrix.bundle }}
       - uses: actions/upload-artifact@v4
         with:
-          name: block-diagrams-${{ matrix.os }}
+          name: block-diagrams-v${{ steps.version.outputs.number }}-${{ matrix.os }}
           path: src-tauri/target/release/bundle/${{ matrix.artifact }}
           if-no-files-found: error

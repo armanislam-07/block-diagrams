@@ -28,6 +28,7 @@ export function Picker({
   return (
     <dialog
       ref={ref}
+      aria-label={title}
       onCancel={close}
       onClick={(e) => {
         if (e.target === ref.current) close();
@@ -48,6 +49,10 @@ export function Picker({
     >
       <input
         autoFocus
+        role="combobox"
+        aria-expanded="true"
+        aria-controls="choices"
+        aria-activedescendant={rows[index] ? "choice-" + index : undefined}
         placeholder={title}
         aria-label={title}
         value={query}
@@ -56,10 +61,13 @@ export function Picker({
           set(0);
         }}
       />
-      <div>
+      <div role="listbox" id="choices" aria-label={title}>
         {rows.map((item, i) => (
           <button
             tabIndex={-1}
+            role="option"
+            aria-selected={i === index}
+            id={"choice-" + i}
             disabled={item.disabled}
             key={item.id}
             className={i === index ? "selected" : ""}
