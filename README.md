@@ -5,10 +5,10 @@
 <h1 align="center">Block Diagrams</h1>
 
 <p align="center">
-  <strong>Download v1.2.0</strong><br>
-  <a href="https://github.com/armanislam-07/block-diagrams/releases/download/v1.2.0/Block.Diagrams_1.2.0_aarch64.dmg">macOS · Apple silicon (.dmg)</a>
+  <strong>Download v1.5.0</strong><br>
+  <a href="https://github.com/armanislam-07/block-diagrams/releases/download/v1.5.0/Block.Diagrams_1.5.0_aarch64.dmg">macOS · Apple silicon (.dmg)</a>
   &nbsp; | &nbsp;
-  <a href="https://github.com/armanislam-07/block-diagrams/releases/download/v1.2.0/Block.Diagrams_1.2.0_x64-setup.exe">Windows · x64 (.exe)</a>
+  <a href="https://github.com/armanislam-07/block-diagrams/releases/download/v1.5.0/Block.Diagrams_1.5.0_x64-setup.exe">Windows · x64 (.exe)</a>
 </p>
 
 A local D2 editor for macOS and Windows. Edit the source on the left and see the diagram on the right. The app bundles the D2 WebAssembly engine and works offline. Each document is a UTF-8 `.d2` file.
@@ -19,7 +19,7 @@ A local D2 editor for macOS and Windows. Edit the source on the left and see the
 
 [Try the temperature alarm](docs/examples/README.md#2-style-a-temperature-alarm) to practice styling blocks and exporting an image.
 
-## Project tabs (v1.4.0 source build)
+## Project tabs
 
 Choose **Open Project** and select a folder. Each top-level `.d2` file appears as a tab in filename order. Choose an empty folder to start a project and name the first diagram. Use **Add Diagram** to create another file in that folder.
 
