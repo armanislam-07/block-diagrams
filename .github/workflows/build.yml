@@ -34,6 +34,13 @@ jobs:
       - run: cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings
       - run: cargo test --manifest-path src-tauri/Cargo.toml
       - run: npm run tauri -- build --bundles ${{ matrix.bundle }}
+      - name: Verify macOS app signature
+        if: runner.os == 'macOS'
+        run: |
+          mountpoint=$(mktemp -d)
+          hdiutil attach -readonly -nobrowse -mountpoint "$mountpoint" src-tauri/target/release/bundle/dmg/*.dmg
+          trap 'hdiutil detach "$mountpoint"' EXIT
+          codesign --verify --deep --strict --verbose "$mountpoint/Block Diagrams.app"
       - uses: actions/upload-artifact@v4
         with:
           name: block-diagrams-v${{ steps.version.outputs.number }}-${{ matrix.os }}
