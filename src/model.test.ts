@@ -31,3 +31,8 @@ test("diagram rename shortcut can be rebound", () => {
   expect(bindings('{"renameDiagram":"Mod+r"}').renameDiagram).toBe("Mod+r");
   expect(() => bindings('{"save":"F2"}')).toThrow();
 });
+test("diagram deletion stays distinct from deleting a block", () => {
+  expect(bindings("{}").deleteDiagram).toBe("Mod+Shift+Delete");
+  expect(bindings('{"deleteDiagram":"mod+delete"}').deleteDiagram).toBe("Mod+Delete");
+  expect(bindings("{}").remove).toBe("Delete");
+});

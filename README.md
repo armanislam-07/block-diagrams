@@ -19,11 +19,13 @@ A local D2 editor for macOS and Windows. Edit the source on the left and see the
 
 [Try the temperature alarm](docs/examples/README.md#2-style-a-temperature-alarm) to practice styling blocks and exporting an image.
 
-## Project tabs (v1.3.1 source build)
+## Project tabs (v1.4.0 source build)
 
 Choose **Open Project** and select a folder. Each top-level `.d2` file appears as a tab in filename order. Choose an empty folder to start a project and name the first diagram. Use **Add Diagram** to create another file in that folder.
 
 Switching tabs saves pending edits and checks for disk conflicts. Each tab keeps its own undo history while the project is open. Double-click a tab or press **F2** to rename the file in place. Press Enter to confirm or Escape to cancel. Reopen the folder to refresh the list after renaming or removing files outside the app. **New**, **Open** and **Save As** to a different path return to single-file editing.
+
+Right-click a tab and choose **Delete Diagram**, or press **Cmd+Shift+Delete** on macOS or **Ctrl+Shift+Delete** on Windows. Check the path before confirming. The app saves edits first and moves the file to Trash or the Recycle Bin. It opens the next tab, falls back to the previous tab, or starts a blank document if the project is empty. To restore a diagram, move it back into the folder and reopen the project.
 
 ## Install and try it
 

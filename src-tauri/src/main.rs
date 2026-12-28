@@ -117,6 +117,37 @@ async fn file(
                     fs::remove_file(draft)?;
                 }
             }
+            "deleteDiagram" => {
+                let path = current
+                    .as_ref()
+                    .ok_or_else(|| io::Error::other("No saved diagram"))?;
+                if path.to_str() != data["path"].as_str() {
+                    return Err(io::Error::other("Diagram changed. Try again."));
+                }
+                let bin = if cfg!(windows) {
+                    "Recycle Bin"
+                } else {
+                    "Trash"
+                };
+                let confirmed = rfd::MessageDialog::new()
+                    .set_parent(&window)
+                    .set_title("Delete Diagram")
+                    .set_description(format!(
+                        "Move this diagram to the {bin}?\n\n{}",
+                        path.display()
+                    ))
+                    .set_buttons(rfd::MessageButtons::YesNo)
+                    .show();
+                if confirmed != rfd::MessageDialogResult::Yes {
+                    return Ok(Value::Null);
+                }
+                return project::delete(
+                    &mut current,
+                    base,
+                    data["project"] == true,
+                    project::recycle,
+                );
+            }
             "renameDiagram" => {
                 return project::rename(
                     &mut current,
@@ -182,6 +213,7 @@ fn main() {
                 .text("open", "Open…")
                 .text("openProject", "Open Project…")
                 .text("addDiagram", "Add Diagram…")
+                .text("deleteDiagram", "Delete Diagram…")
                 .text("renameDiagram", "Rename Diagram…")
                 .text("previousDiagram", "Previous Diagram")
                 .text("nextDiagram", "Next Diagram")

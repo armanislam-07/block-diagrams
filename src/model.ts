@@ -20,6 +20,7 @@ export const defaults: Record<string, string> = {
   loop: "Mod+Shift+l",
   database: "",
   openProject: "Mod+Shift+o",
+  deleteDiagram: "Mod+Shift+Delete",
   renameDiagram: "F2",
   addDiagram: "Mod+t",
   nextDiagram: "Mod+Shift+j",
@@ -57,12 +58,12 @@ export function bindings(text: string) {
         Object.hasOwn(drawKeys, id) &&
         /^(?:[a-z]|Enter|Escape|Delete)$/.test(value)
       ) &&
-        !/^Mod\+(Shift\+)?[a-z0-9=,\/-]$/i.test(value))
+        !/^Mod\+(Shift\+)?(?:[a-z0-9=,\/-]|Delete)$/i.test(value))
     )
       throw Error("Invalid shortcut");
     result[id] = !value.toLowerCase().startsWith("mod+")
       ? value
-      : value.toLowerCase().replace("mod", "Mod").replace("shift", "Shift");
+      : value.toLowerCase().replace("mod", "Mod").replace("shift", "Shift").replace("delete", "Delete");
   }
   if (
     new Set(Object.values(result).filter(Boolean)).size !==

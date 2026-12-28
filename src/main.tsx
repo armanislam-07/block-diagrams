@@ -67,6 +67,7 @@ const labels: Record<string, string> = {
   loop: "Insert State Machine Loop",
   openProject: "Open Project…",
   addDiagram: "Add Diagram…",
+  deleteDiagram: "Delete Diagram…",
   renameDiagram: "Rename Diagram…",
   nextDiagram: "Next Diagram",
   previousDiagram: "Previous Diagram",
@@ -133,6 +134,8 @@ function App() {
   const [vimEnabled, showVim] = useState(false);
   const [ready, setReady] = useState(false);
 
+  const tabMenu = useRef<HTMLDialogElement>(null);
+  const menuPath = useRef("");
   const renameDialog = useRef<HTMLDialogElement>(null);
   const filename = useRef<HTMLInputElement>(null);
   const [renameError, setRenameError] = useState("");
@@ -518,6 +521,33 @@ function App() {
       pick(false);
       const dialog = renameDialog.current!;
       if (dialog.open && id !== "applyRename") return;
+      if (id === "deleteDiagram") {
+        if (target && target !== current.path) return;
+        if (!current.path) {
+          warn("There is no saved diagram to delete.");
+          return;
+        }
+        if (current.text !== current.base && !(await save("save"))) return;
+        const workspace = document.querySelector("section")!;
+        workspace.inert = true;
+        let next: Doc | null;
+        try {
+          next = await file<Doc | null>(id, {
+            path: current.path, base: current.base, project: !!current.project,
+          });
+        } finally {
+          workspace.inert = false;
+          view.focus();
+        }
+        if (next) {
+          const removed = current.path;
+          load(next, !!next.project);
+          states.delete(removed);
+          await file("clear");
+          if (next.path) await file("remember");
+        }
+        return;
+      }
       if (id === "renameDiagram") {
         if (target && target !== current.path) return;
         if (!current.path) {
@@ -831,12 +861,14 @@ function App() {
         }));
         return;
       }
+      const keyName = e.key === "Delete" || (mac && e.key === "Backspace")
+        ? "Delete" : e.key.toLowerCase();
       const functionKey = e.key === "F2" && !e.shiftKey && !e.metaKey && !e.ctrlKey;
       if (e.altKey || (!functionKey && !(mac ? e.metaKey : e.ctrlKey))) return;
       const id = Object.keys(shortcuts).find(
         (k) =>
           shortcuts[k] ===
-          (functionKey ? e.key : "Mod+" + (e.shiftKey ? "Shift+" : "") + e.key.toLowerCase()),
+          (functionKey ? e.key : "Mod+" + (e.shiftKey ? "Shift+" : "") + keyName),
       );
       if (id) {
         if (
@@ -846,7 +878,7 @@ function App() {
           return;
         e.preventDefault();
         e.stopPropagation();
-        run.current(id);
+        if (!e.repeat || id !== "deleteDiagram") run.current(id);
       }
     }
     async function poll() {
@@ -891,6 +923,21 @@ function App() {
         {["new", "open", "openProject", "save", "saveAs", "export", "palette"].map(button)}
         <small>{doc.path || "Untitled.d2"}</small>
       </header>
+      <dialog ref={tabMenu} className="tab-menu" aria-label="Diagram actions"
+        onClick={(event) => {
+          if (event.target === tabMenu.current) tabMenu.current.close();
+        }}>
+        {["renameDiagram", "deleteDiagram"].map((id) => (
+          <button key={id} onClick={() => {
+            tabMenu.current!.close();
+            run.current("switchDiagram", menuPath.current);
+            run.current(id, menuPath.current);
+          }}>
+            {labels[id]}
+            <kbd>{keys[id]?.replace("Mod", mac ? "Cmd" : "Ctrl")}</kbd>
+          </button>
+        ))}
+      </dialog>
       <dialog ref={renameDialog} aria-label="Rename diagram" className="rename-file">
         <form onSubmit={(event) => {
           event.preventDefault();
@@ -915,6 +962,14 @@ function App() {
           <div>
             {doc.project.tabs.map(({ path, name }) => (
               <button key={path} title={path + " · Double-click to rename"}
+                onContextMenu={(event) => {
+                  event.preventDefault();
+                  menuPath.current = path;
+                  const menu = tabMenu.current!;
+                  menu.showModal();
+                  menu.style.left = Math.max(0, Math.min(event.clientX, innerWidth - menu.offsetWidth)) + "px";
+                  menu.style.top = Math.max(0, Math.min(event.clientY, innerHeight - menu.offsetHeight)) + "px";
+                }}
                 onDoubleClick={() => run.current("renameDiagram", path)}
                 aria-current={doc.path === path ? "page" : undefined}
                 ref={(element) => {

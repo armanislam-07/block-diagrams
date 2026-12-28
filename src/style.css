@@ -594,3 +594,20 @@ button:focus-visible {
 .rename-file p {
   color: #a13626;
 }
+.tab-menu {
+  position: fixed;
+  margin: 0;
+  padding: 5px;
+  width: min(320px, 95vw);
+  border: 1px solid #dae4ec;
+  border-radius: 8px;
+}
+.tab-menu::backdrop {
+  background: transparent;
+}
+.tab-menu button:last-child {
+  color: #a13626;
+}
+.tab-menu button:last-child:hover {
+  background: #ffede8;
+}

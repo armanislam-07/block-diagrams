@@ -14,6 +14,7 @@ Press **Cmd+K** on macOS or **Ctrl+K** on Windows to see the current bindings. T
 | Open project folder | Cmd+Shift+O | Ctrl+Shift+O | `openProject` |
 | Add diagram | Cmd+T | Ctrl+T | `addDiagram` |
 | Rename current diagram | F2 | F2 | `renameDiagram` |
+| Delete current diagram | Cmd+Shift+Delete | Ctrl+Shift+Delete | `deleteDiagram` |
 | Next diagram | Cmd+Shift+J | Ctrl+Shift+J | `nextDiagram` |
 | Previous diagram | Cmd+Shift+H | Ctrl+Shift+H | `previousDiagram` |
 | Recent files | Cmd+P | Ctrl+P | `recent` |

@@ -73,13 +73,18 @@ pub fn open(op: &str, current: &mut Option<PathBuf>, target: Option<&str>) -> io
             })?
     };
     let text = fs::read_to_string(&path)?;
+    let result = document(&path, &text, &paths);
+    *current = Some(path);
+    Ok(result)
+}
+
+fn document(path: &Path, text: &str, paths: &[PathBuf]) -> Value {
+    let folder = path.parent().unwrap();
     let tabs = paths
         .iter()
         .map(|p| json!({"path":p,"name":p.file_stem().and_then(|s| s.to_str())}))
         .collect::<Vec<_>>();
-    let result = json!({"path":path,"base":text,"text":text,"project":{"name":folder.file_name().and_then(|s| s.to_str()),"tabs":tabs}});
-    *current = Some(path);
-    Ok(result)
+    json!({"path":path,"base":text,"text":text,"project":{"name":folder.file_name().and_then(|s| s.to_str()),"tabs":tabs}})
 }
 
 #[test]
@@ -199,4 +204,80 @@ fn rename_preserves_source_and_refuses_conflicts() {
     assert_eq!(result["name"], "Flow 2");
     assert!(!old.exists());
     assert_eq!(fs::read_to_string(current.unwrap()).unwrap(), text);
+}
+
+pub fn recycle(path: &Path) -> io::Result<()> {
+    #[cfg(target_os = "macos")]
+    {
+        use trash::macos::{DeleteMethod, TrashContextExtMacos};
+        let mut context = trash::TrashContext::new();
+        context.set_delete_method(DeleteMethod::NsFileManager);
+        context.delete(path).map_err(io::Error::other)
+    }
+    #[cfg(not(target_os = "macos"))]
+    trash::delete(path).map_err(io::Error::other)
+}
+
+pub fn delete(
+    current: &mut Option<PathBuf>,
+    base: &str,
+    project: bool,
+    recycle_file: impl FnOnce(&Path) -> io::Result<()>,
+) -> io::Result<Value> {
+    let old = current
+        .as_ref()
+        .ok_or_else(|| io::Error::other("No saved diagram"))?;
+    let mut next = None;
+    let mut doc = json!({"path":null,"text":"","base":""});
+    if project {
+        let mut paths = diagrams(old.parent().unwrap())?;
+        let index = paths
+            .iter()
+            .position(|p| p == old)
+            .ok_or_else(|| io::Error::other("Disk conflict"))?;
+        paths.remove(index);
+        if let Some(path) = paths.get(index).or_else(|| paths.last()) {
+            let text = fs::read_to_string(path)?;
+            doc = document(path, &text, &paths);
+            next = Some(path.clone());
+        }
+    }
+    if !diagram(old)
+        || !fs::symlink_metadata(old).is_ok_and(|m| m.is_file())
+        || super::changed(old, base)
+    {
+        return Err(io::Error::other("Disk conflict"));
+    }
+    recycle_file(old)?;
+    *current = next;
+    Ok(doc)
+}
+
+#[test]
+fn delete_moves_to_neighbor_only_after_success() {
+    let dir = tempfile::tempdir().unwrap();
+    let paths = ["A.d2", "B.d2", "C.d2"].map(|name| dir.path().join(name));
+    for path in &paths {
+        fs::write(path, "A -> B").unwrap();
+    }
+    let mut current = Some(paths[1].clone());
+    let bin = tempfile::tempdir().unwrap();
+    let recycle = |p: &Path| fs::rename(p, bin.path().join(p.file_name().unwrap()));
+    assert!(delete(&mut current, "stale", true, recycle).is_err());
+    assert!(
+        delete(&mut current, "A -> B", true, |_| Err(io::Error::other(
+            "failed"
+        )))
+        .is_err()
+    );
+    assert_eq!(current.as_ref(), Some(&paths[1]));
+    let doc = delete(&mut current, "A -> B", true, recycle).unwrap();
+    assert_eq!(doc["project"]["tabs"].as_array().unwrap().len(), 2);
+    assert_eq!(current.as_ref(), Some(&paths[2]));
+    delete(&mut current, "A -> B", true, recycle).unwrap();
+    assert_eq!(current.as_ref(), Some(&paths[0]));
+    let blank = delete(&mut current, "A -> B", true, recycle).unwrap();
+    assert!(current.is_none());
+    assert!(blank["path"].is_null());
+    assert_eq!(diagrams(bin.path()).unwrap().len(), 3);
 }
