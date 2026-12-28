@@ -63,6 +63,7 @@ const labels: Record<string, string> = {
       "Insert " + id[0].toUpperCase() + id.slice(1) + " Snippet",
     ]),
   ),
+  loop: "Insert State Machine Loop",
   new: "New",
   open: "Open…",
   save: "Save",

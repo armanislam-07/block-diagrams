@@ -17,6 +17,7 @@ export const defaults: Record<string, string> = {
   connection: "",
   container: "",
   decision: "",
+  loop: "Mod+Shift+l",
   database: "",
   new: "Mod+n",
   open: "Mod+o",

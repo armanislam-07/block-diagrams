@@ -29,6 +29,7 @@ Press **Cmd+K** on macOS or **Ctrl+K** on Windows to see the current bindings. T
 | Zoom in | Cmd+= | Ctrl+= | `zoomIn` |
 | Zoom out | Cmd+− | Ctrl+− | `zoomOut` |
 | Cycle layout engines | Cmd+L | Ctrl+L | `layout` |
+| [Insert State Machine Loop](../README.md#insert-a-state-machine-loop) | Cmd+Shift+L | Ctrl+Shift+L | `loop` |
 | Toggle Properties | Cmd+Shift+P | Ctrl+Shift+P | `properties` |
 | Undo visual edit | Cmd+Z | Ctrl+Z | `undoEdit` |
 | Redo visual edit | Cmd+Shift+Z | Ctrl+Shift+Z | `redoEdit` |

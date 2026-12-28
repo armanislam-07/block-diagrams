@@ -60,3 +60,31 @@ test("all snippets render, navigate and undo", async () => {
     await d.dispose();
   }
 });
+test("state loop follows a clockwise rectangle in every layout", async () => {
+  const v = editor();
+  snippets.loop(v, null, 0, 0);
+  for (const label of ["Calibrate", "Takeoff", "Land", "Hover"]) {
+    expect(nextSnippetField(v)).toBe(true);
+    const { from, to } = v.state.selection.main;
+    expect(v.state.sliceDoc(from, to)).toBe(label);
+  }
+  const d = new D2();
+  try {
+    for (const layout of ["dagre", "elk", "tala"] as const) {
+      const svg = await d.renderSVG(v.state.doc.toString(), { layout });
+      expect(svg).not.toMatch(/>loop</);
+      expect(svg).toMatch(
+        /<rect [^>]*rx="12"[^>]*stroke="transparent"[^>]*fill="transparent"[^>]*stroke-width:2;/,
+      );
+      for (const label of ["Calibrate", "Takeoff", "Land", "Hover"])
+        expect(svg).toContain(`>${label}<`);
+      const arrows = [...svg.matchAll(/<path d="M ([\d.]+) ([\d.]+) L ([\d.]+) ([\d.]+)"/g)];
+      expect(arrows.map(([, x, y, endX, endY]) => [
+        Math.sign(Number(endX) - Number(x)),
+        Math.sign(Number(endY) - Number(y)),
+      ])).toEqual([[1, 0], [0, 1], [-1, 0], [0, -1]]);
+    }
+  } finally {
+    await d.dispose();
+  }
+});

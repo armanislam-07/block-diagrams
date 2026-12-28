@@ -36,6 +36,10 @@ Log: Records {shape: cylinder}
 
 Click a block to jump to its source. Drag to pan, use the zoom controls or pinch to zoom, and use Fit to reset. Focus the preview to pan with the arrow keys. The Horizontal command edits the direction in source. Layout overrides affect the current session and exports. Choose **Use Source Layout** to clear an override.
 
+## Insert a state machine loop
+
+Press **Mod+Shift+L** or choose **Edit → Insert State Machine Loop** on a blank line. The group title and outer box are hidden by default. Replace `transparent` in `style.stroke` or `style.fill` with a color such as `"#2563EB"` to show the border or background. Adjust `style.stroke-width` and `style.border-radius` to change the outline thickness and corner radius. Give each loop a unique ID, then press Tab to edit the state labels in reading order. The `loop` command inserts a two-by-two D2 grid with clockwise arrows. Keep `grid-rows` before `grid-columns` so D2 fills each row first.
+
 ## Draw directly in the preview
 
 Click **Rectangle** or press Mod+2 and then R. Drag from one corner to the other, enter the label and press Enter. A click without dragging creates a default-sized block. The editor inserts plain D2 with a stable ID, label, shape, size and position. You can keep typing D2 alongside the drawn blocks.
@@ -80,12 +84,13 @@ Use Cmd on macOS and Ctrl on Windows wherever the table says Mod.
 | Mod+1 / Mod+2 | Focus editor or preview |
 | Mod+0 / Mod+= / Mod+- | Fit, zoom in or zoom out |
 | Mod+L | Cycle Dagre, ELK and TALA |
+| Mod+Shift+L | [Insert a state machine loop](#insert-a-state-machine-loop) |
 | Mod+Shift+P | Toggle Properties |
 | Mod+/ | Toggle comments on the current line or selection |
 | Mod+Shift+K | Edit keybindings |
 | Mod+Q | Quit |
 
-In the palette, search for **Complete Node Name** or **Insert**. Block, connection, container, decision and database snippets support Tab, Shift+Tab and Escape.
+In the palette, search for **Complete Node Name** or **Insert**. Block, connection, container, decision, database and state machine loop snippets support Tab, Shift+Tab and Escape.
 
 ### Vim
 

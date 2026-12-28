@@ -201,6 +201,7 @@ fn main() {
                 .text("connection", "Insert Connection")
                 .text("container", "Insert Container")
                 .text("decision", "Insert Decision")
+                .text("loop", "Insert State Machine Loop")
                 .text("database", "Insert Database")
                 .build()?;
             MenuBuilder::new(app)

@@ -6,6 +6,22 @@ export const templates: Record<string, string> = {
   connection: "${source} -> ${target}: ${Label}${}",
   container: "${group}: {\n\t${child}\n}${}",
   decision: "${decision}: ${Question} {shape: diamond}${}",
+  loop: [
+    '${loop}: "" {',
+    "\tstyle.stroke: transparent",
+    "\tstyle.fill: transparent",
+    "\tstyle.stroke-width: 2",
+    "\tstyle.border-radius: 12",
+    "",
+    "\tgrid-rows: 2",
+    "\tgrid-columns: 2",
+    "\ta: ${Calibrate}",
+    "\tb: ${Takeoff}",
+    "\td: ${Land}",
+    "\tc: ${Hover}",
+    "\ta -> b -> c -> d -> a",
+    "}${}",
+  ].join("\n"),
   database: "${database}: ${Database} {shape: cylinder}${}",
 };
 export const snippets = Object.fromEntries(
