@@ -1,6 +1,8 @@
 import { useRef, useState, type PointerEvent, type RefObject } from "react";
 import {
   projection,
+  midpoints,
+  alignToEdge,
   nextId,
   shapes,
   type Point,
@@ -11,7 +13,7 @@ import {
 import { fit } from "./model";
 import type { Region } from "./navigation";
 
-type Gesture = { start: Point; screen: Point; mode: string; block?: Region };
+type Gesture = { start: Point; screen: Point; mode: string; block?: Region; anchor?: string };
 type Draft =
   | { kind: "rename"; id: string; label: string }
   | Extract<Edit, { kind: "create" }>;
@@ -89,6 +91,12 @@ export function Draw({
           p.y <= r.y + r.height,
       );
   }
+  const targets = midpoints(sheet);
+  function nearby(p: Point, from?: string) {
+    const radius = 13 / frame().scale;
+    return targets.find((t) => t.src !== from && t.dst !== from &&
+      Math.hypot(t.x - p.x, t.y - p.y) <= radius);
+  }
   function box(g: Gesture, p: Point, free: boolean) {
     const step = snap && !free ? 10 : 1;
     const grid = (n: number) => Math.round(n / step) * step;
@@ -117,8 +125,21 @@ export function Draw({
               height: Math.max(28, grid(Math.abs(dy))),
             };
     const marks: Point[] = [];
+    g.anchor = undefined;
     if (g.mode === "move" && snap && !free) {
+      for (const edge of targets) {
+        if (!b || [edge.src, edge.dst].includes(b.id)) continue;
+        const aligned = alignToEdge(rect, edge);
+        const key = edge.axis;
+        if (Math.abs(aligned[key] - rect[key]) <= 8) {
+          rect[key] = aligned[key];
+          g.anchor = edge.selector;
+          marks.push(key === "x" ? { x: edge.x, y: NaN } : { x: NaN, y: edge.y });
+          break;
+        }
+      }
       for (const key of ["x", "y"] as const) {
+        if (marks.some((mark) => Number.isFinite(mark[key]))) continue;
         const size = key === "x" ? "width" : "height";
         outer: for (const other of sheet.regions) {
           if (other.id === b?.id) continue;
@@ -185,7 +206,8 @@ export function Draw({
       return;
     }
     if (g.mode === "connect") {
-      wire(point(e));
+      const p = point(e);
+      wire(nearby(p, g.block?.id ?? selected) ?? p);
       return;
     }
     show(box(g, point(e), e.altKey));
@@ -202,7 +224,12 @@ export function Draw({
     if (g.mode === "connect") {
       const to = find(p)?.id,
         from = dragged ? b?.id : selected;
-      if (from && to && from !== to) {
+      const edge = from && !to && nearby(p, from);
+      if (from && edge) {
+        submit({ kind: "branch", id: from, to: edge.selector, align: snap && !e.altKey });
+        choose("select");
+        select(from);
+      } else if (from && to && from !== to) {
         submit({ kind: "connect", id: from, to });
         choose("select");
         select(to);
@@ -212,7 +239,7 @@ export function Draw({
     const rect = box(g, p, e.altKey);
     guide([]);
     if (g.mode === "move" || g.mode === "resize") {
-      if (dragged && b) submit({ kind: g.mode, id: b.id, box: rect });
+      if (dragged && b) submit({ kind: g.mode, id: b.id, box: rect, anchor: g.anchor });
       return;
     }
     const type = shapes[g.mode as keyof typeof shapes];
@@ -263,6 +290,12 @@ export function Draw({
             ")",
         }}
       >
+        {tool === "connect" && targets.map((t) => (
+          <circle key={t.selector} cx={t.x} cy={t.y}
+            r={6 / (panel.current ? frame().scale : 1)}
+            fill={line?.x === t.x && line.y === t.y ? "#087c70" : "white"}
+            stroke="#087c70" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+        ))}
         {ids.length > 1 &&
           sheet.regions
             .filter((r) => ids.includes(r.id) && r.id !== selected)

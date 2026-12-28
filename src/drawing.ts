@@ -47,7 +47,8 @@ export type Box = Point & { width: number; height: number };
 export type Edit =
   | Appearance
   | { kind: "create"; shape: string; id: string; label: string; box: Box }
-  | { kind: "move" | "resize"; id: string; box: Box }
+  | { kind: "move" | "resize"; id: string; box: Box; anchor?: string }
+  | { kind: "branch"; id: string; to: string; align: boolean }
   | { kind: "connect"; id: string; to: string }
   | { kind: "rename"; id: string; label: string }
   | { kind: "remove" | "unpin" | "translate"; id: string };
@@ -57,6 +58,27 @@ export type Sheet = {
   box: string;
   regions: Region[];
 };
+// D2's indexed source selector distinguishes parallel connections.
+export function midpoints(sheet: Sheet) {
+  return (sheet.result?.diagram.connections ?? []).flatMap((edge) => {
+    const [a, b] = edge.route ?? [];
+    if (!edge.sourceID || edge.route.length !== 2 || !a || !b ||
+        edge.srcIsConnection || edge.dstIsConnection || edge.opacity === 0 ||
+        (a.x !== b.x && a.y !== b.y)) return [];
+    return [{
+      selector: edge.sourceID, src: edge.src, dst: edge.dst,
+      x: (a.x + b.x) / 2, y: (a.y + b.y) / 2,
+      axis: a.y === b.y ? "x" as const : "y" as const,
+    }];
+  });
+}
+
+export function alignToEdge(box: Box, edge: ReturnType<typeof midpoints>[number]) {
+  const axis = edge.axis;
+  const size = axis === "x" ? box.width : box.height;
+  return { ...box, [axis]: Math.round(edge[axis] - size / 2) };
+}
+
 export function pinned(result: CompileResponse) {
   return (
     result.graph.objects?.some(
@@ -169,6 +191,36 @@ export function rewrite(
     ]);
   }
   if (!result) throw Error("Select a block first");
+  if (edit.kind === "branch" || (edit.kind === "move" && edit.anchor)) {
+    const selector = edit.kind === "branch" ? edit.to : edit.anchor;
+    const edge = midpoints(sheet).find((e) => e.selector === selector);
+    if (!edge || [edge.src, edge.dst].includes(id))
+      throw Error("Choose a different connection.");
+    const pins: string[] = [];
+    // Otherwise TALA can move the target wire when the third block moves.
+    for (const endpoint of [edge.src, edge.dst]) {
+      const pos = result.diagram.shapes?.find((s) => s.id === endpoint)?.pos;
+      const object = result.graph.objects?.find((o) => o?.id === endpoint);
+      if (!pos || !object || endpoint.includes(".") || pos.x < 0 || pos.y < 0)
+        throw Error("Choose a connection between top-level blocks.");
+      if (!object.attributes.left)
+        pins.push(endpoint + ".left: " + (Math.round(pos.x) + shift.x));
+      if (!object.attributes.top)
+        pins.push(endpoint + ".top: " + (Math.round(pos.y) + shift.y));
+    }
+    let next = source;
+    if (edit.kind !== "branch") {
+      next = rewrite(sheet, { ...edit, anchor: undefined }, shift);
+    } else {
+      const block = sheet.regions.find((r) => r.id === id);
+      if (!block) throw Error("Select a block first.");
+      const box = edit.align ? alignToEdge(block, edge) : block;
+      if (box.x < 0 || box.y < 0) throw Error("Move the block onto the positive canvas first.");
+      next = rewrite(sheet, { kind: "move", id, box });
+      pins.push(id + " -> " + selector);
+    }
+    return pins.length ? add(next, pins) : next;
+  }
   if (edit.kind === "connect") return add(source, [id + " -> " + edit.to]);
   let labelRange: string | undefined;
   const starts = [0];

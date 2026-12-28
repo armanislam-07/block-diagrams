@@ -59,13 +59,15 @@ Drawing shortcuts apply while the preview has focus. They're also available in *
 | V | Select a block. Drag it to move it or use its lower-right handle to resize it |
 | R / D / O | Draw a rectangle, diamond or ellipse |
 | B / T | Draw a database or text |
-| C | Connect two blocks by clicking them in order or dragging between them |
+| C | Click or drag from a block to another block or a midpoint circle |
 | Enter | Rename the selected block without changing its ID or connections |
 | Delete or Backspace | Remove the selected block and its simple connections |
 | A | Return the selected block to automatic positioning |
 | G | Toggle the 10-unit grid and alignment guides. Hold Alt or Option to bypass snapping |
 | Mod+Z / Mod+Shift+Z | Undo or redo a visual edit |
 | Escape | Cancel the label prompt or leave drawing mode for click-to-code navigation |
+
+**Connect to an arrow.** Press **C** and drag a block to the circle on a straight horizontal or vertical connection between top-level blocks. With snapping on, the source block centers on the midpoint. Hold Option or Alt to keep its position. The app pins the endpoints and writes an indexed D2 connection such as `Alarm -> (Sensor -> Controller)[0]`. In Select mode, drag a block near the midpoint guide to align it without adding an arrow.
 
 **Automatic and manual layout can coexist.** Drawn blocks and blocks you drag have explicit `left` and `top` values. The app uses TALA while any block is pinned. Unpinned nodes still flow automatically. Select a block and press A, or remove both properties in source, to release it without changing its size. Once the last pin is removed, the previous layout selection applies again. Other D2 viewers also need TALA to honor these coordinates.
 

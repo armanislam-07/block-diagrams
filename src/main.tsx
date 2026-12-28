@@ -1070,7 +1070,7 @@ function App() {
               ) : tool === "select" ? (
                 "Drag a block to pin it. Drag empty space to pan."
               ) : tool === "connect" ? (
-                "Click two blocks or drag between them."
+                "Connect a block to another block or a midpoint circle."
               ) : (
                 "Drag to draw, then enter a label."
               )}

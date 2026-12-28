@@ -2,6 +2,8 @@ import { D2 } from "@d2lang/d2";
 import { afterAll, test, expect } from "vitest";
 import {
   shapes,
+  midpoints,
+  alignToEdge,
   rewrite,
   nextId,
   pinned,
@@ -119,4 +121,33 @@ test("renaming a drawn block edits the label in place", async () => {
   const original = await sheet('box1: "Old" {left: 20; top: 30}\nbox1 -> b');
   const next = rewrite(original, { kind: "rename", id: "box1", label: "New" });
   expect(next).toBe('box1: "New" {left: 20; top: 30}\nbox1 -> b');
+});
+
+test.each(["right", "down"])("connect a pinned oval to a %s arrow", async (direction) => {
+  const original = await sheet(`direction: ${direction}
+Start -> End
+oval1: "Error" {
+  shape: oval
+  width: 100
+  height: 50
+  left: 230
+  top: 1090
+}`);
+  const [edge] = midpoints(original);
+  const block = { id: "oval1", x: 230, y: 1090, width: 100, height: 50 };
+  const aligned = alignToEdge(block, edge);
+  const moved = await sheet(rewrite(original, {
+    kind: "move", id: block.id, box: aligned, anchor: edge.selector,
+  }));
+  expect(midpoints(moved)[0]).toEqual(edge);
+  for (const state of [original, moved]) {
+    const next = await sheet(rewrite({ ...state, regions: [block] }, {
+      kind: "branch", id: block.id, to: edge.selector, align: true,
+    }));
+    expect(midpoints(next)).toEqual([edge]);
+    const branch = next.result.diagram.connections?.[1];
+    expect(branch?.dstIsConnection).toBe(true);
+    expect(branch?.dst).toBe(edge.selector);
+    expect(next.source.match(/Start.left:/g)).toHaveLength(1);
+  }
 });

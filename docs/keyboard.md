@@ -54,7 +54,7 @@ Focus the preview first. Press each letter on its own, without Cmd or Ctrl.
 | O | Draw an ellipse | `oval` |
 | B | Draw a database cylinder | `databaseTool` |
 | T | Place text | `textTool` |
-| C | Click the source block, then the destination | `connect` |
+| C | Click the source block, then a block or midpoint circle | `connect` |
 | Enter | Rename a selected block | `rename` |
 | Delete or Backspace | Remove a selected block and its simple connections | `remove` |
 | A | Release the selected block to automatic layout | `unpin` |
