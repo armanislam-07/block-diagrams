@@ -9,6 +9,7 @@ import { basicSetup, EditorView } from "codemirror";
 import { setDiagnostics } from "@codemirror/lint";
 import { bindings, defaults, serialize } from "./model";
 import "./style.css";
+import { formats, isFormat, prepare } from "./export";
 import {
   highlight,
   navigationMark,
@@ -31,6 +32,8 @@ const file = <T,>(op: string, data: unknown = {}) =>
   invoke<T>("file", { op, data });
 const mac = navigator.platform.includes("Mac");
 const labels: Record<string, string> = {
+  export: "Export…",
+  ...formats,
   comment: "Toggle Line Comment",
   complete: "Complete Node Name",
   ...Object.fromEntries(
@@ -76,7 +79,9 @@ function App() {
   const [camera, move] = useState(fit);
   const [engine, setEngine] = useState("Auto");
   const [cursor, position] = useState("Ln 1, Col 1");
-  const [picker, pick] = useState<string[] | null | false>(false);
+  const [picker, pick] = useState<string[] | null | false | "export">(false);
+  const [ready, setReady] = useState(false);
+
   const recentPath = useRef("");
   const editor = useRef<HTMLDivElement>(null);
   const run = useRef((_: string) => {
@@ -136,6 +141,7 @@ function App() {
       move((v) => zoom(v, ratio));
     });
 
+    let output = "";
     let nodes: string[] = [];
     let active: Overlay | null = null,
       clearMark = 0;
@@ -171,6 +177,8 @@ function App() {
     }
     function render() {
       active = null;
+      output = "";
+      setReady(false);
       setFrame(null);
       setHover(undefined);
       const id = ++rev;
@@ -193,6 +201,8 @@ function App() {
           if (id !== rev) return;
           active = result ? overlay(source, result, image) : null;
           setFrame(active);
+          output = image;
+          setReady(!!output);
           show(
             image
               ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(image)
@@ -258,6 +268,7 @@ function App() {
                 current.base || current.text,
               ),
             };
+            warn("");
             setDoc(current);
             render();
             enqueue(async () => {
@@ -294,6 +305,25 @@ function App() {
     async function command(id: string) {
       warn("");
       pick(false);
+      if (id === "export" || isFormat(id)) {
+        if (!output) {
+          warn("Wait for a valid diagram before exporting.");
+          return;
+        }
+        if (id === "export") {
+          pick("export");
+          return;
+        }
+        const version = rev;
+        const data = await prepare(output, id);
+        if (version !== rev) {
+          warn("Diagram changed. Export again.");
+          return;
+        }
+        const message = await file<string | null>("export", data);
+        if (message) warn(message);
+        return;
+      }
       if (Object.hasOwn(snippets, id)) {
         view.focus();
         const { from, to } = view.state.selection.main;
@@ -457,6 +487,7 @@ function App() {
   const button = (id: string) => (
     <button
       key={id}
+      disabled={id === "export" && !ready}
       title={keys[id]?.replace("Mod", mac ? "Cmd" : "Ctrl")}
       onClick={() => run.current(id)}
     >
@@ -467,7 +498,7 @@ function App() {
     <main>
       <header>
         <strong>Block Diagrams</strong>
-        {["new", "open", "save", "saveAs", "palette"].map(button)}
+        {["new", "open", "save", "saveAs", "export", "palette"].map(button)}
         <small>{doc.path || "Untitled.d2"}</small>
       </header>
       {conflict && (
@@ -609,27 +640,42 @@ function App() {
       </section>
       {picker !== false && (
         <Picker
-          key={picker ? "recent" : "commands"}
-          title={picker ? "Recent files" : "Search commands"}
+          key={picker === "export" ? "export" : picker ? "recent" : "commands"}
+          title={
+            picker === "export"
+              ? "Export full diagram"
+              : picker
+                ? "Recent files"
+                : "Search commands"
+          }
           close={() => pick(false)}
           items={
-            picker
-              ? picker.map((path) => ({
-                  id: path,
-                  label: path,
-                  hint: "",
-                  disabled: false,
-                }))
-              : Object.entries(labels).map(([id, label]) => ({
+            picker === "export"
+              ? Object.entries(formats).map(([id, label]) => ({
                   id,
                   label,
-                  hint: keys[id]?.replace("Mod", mac ? "Cmd" : "Ctrl") || "—",
-                  disabled: ["reload", "overwrite"].includes(id) && !conflict,
+                  hint: id === "exportPNG" ? "Default" : "",
+                  disabled: !ready,
                 }))
+              : picker
+                ? picker.map((path) => ({
+                    id: path,
+                    label: path,
+                    hint: "",
+                    disabled: false,
+                  }))
+                : Object.entries(labels).map(([id, label]) => ({
+                    id,
+                    label,
+                    hint: keys[id]?.replace("Mod", mac ? "Cmd" : "Ctrl") || "—",
+                    disabled:
+                      (["reload", "overwrite"].includes(id) && !conflict) ||
+                      ((isFormat(id) || id === "export") && !ready),
+                  }))
           }
           choose={(id) => {
             pick(false);
-            if (picker) {
+            if (Array.isArray(picker)) {
               recentPath.current = id;
               run.current("openRecent");
             } else run.current(id);

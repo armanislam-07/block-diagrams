@@ -226,3 +226,7 @@ header {
   background: #ffe698;
   border-radius: 3px;
 }
+header button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}

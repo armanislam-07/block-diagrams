@@ -1,4 +1,10 @@
 export const defaults: Record<string, string> = {
+  export: "Mod+e",
+  exportPNG: "",
+  exportSVG: "",
+  copyPNG: "",
+  exportPNG1: "",
+  exportPNG4: "",
   comment: "Mod+/",
   complete: "",
   block: "",

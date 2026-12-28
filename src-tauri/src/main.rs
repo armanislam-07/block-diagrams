@@ -1,4 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod export;
 use serde_json::{json, Value};
 use std::{
     fs,
@@ -11,9 +12,9 @@ use tauri::{
     Emitter, Manager,
 };
 type Document = Mutex<Option<PathBuf>>;
-fn atomic(path: &Path, text: &str) -> io::Result<()> {
+fn atomic(path: &Path, text: impl AsRef<[u8]>) -> io::Result<()> {
     let mut tmp = tempfile::NamedTempFile::new_in(path.parent().unwrap())?;
-    tmp.write_all(text.as_bytes())?;
+    tmp.write_all(text.as_ref())?;
     tmp.as_file().sync_all()?;
     tmp.persist(path)?;
     Ok(())
@@ -38,6 +39,7 @@ async fn file(app: tauri::AppHandle, op: String, data: Value) -> Result<Value, S
         let dialog = || rfd::FileDialog::new().add_filter("D2", &["d2"]);
         let base = data["base"].as_str().unwrap_or_default();
         match op.as_str() {
+            "export" => return export::output(current.as_deref(), &data),
             "confirm" => {
                 return Ok(json!(
                     rfd::MessageDialog::new()
@@ -70,7 +72,7 @@ async fn file(app: tauri::AppHandle, op: String, data: Value) -> Result<Value, S
                     list.retain(|p| p != path && p.is_file());
                     list.insert(0, path.clone());
                     list.truncate(20);
-                    atomic(&history, &serde_json::to_string(&list)?)?;
+                    atomic(&history, serde_json::to_string(&list)?)?;
                 }
             }
             "editKeys" => {
@@ -87,7 +89,7 @@ async fn file(app: tauri::AppHandle, op: String, data: Value) -> Result<Value, S
             "keys" => return Ok(json!([keys, fs::read_to_string(&keys)?])),
             "draft" => atomic(
                 &draft,
-                &json!({"path":*current,"base":base,"text":data["text"]}).to_string(),
+                json!({"path":*current,"base":base,"text":data["text"]}).to_string(),
             )?,
             "clear" => {
                 if draft.exists() {
@@ -149,6 +151,9 @@ fn main() {
                 .text("open", "Open…")
                 .text("save", "Save")
                 .text("saveAs", "Save As…")
+                .separator()
+                .text("export", "Export…")
+                .text("copyPNG", "Copy PNG")
                 .build()?;
             let navigation = SubmenuBuilder::new(app, "View")
                 .text("palette", "Command Palette")
