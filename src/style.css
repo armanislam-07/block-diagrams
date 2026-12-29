@@ -611,3 +611,10 @@ button:focus-visible {
 .tab-menu button:last-child:hover {
   background: #ffede8;
 }
+.typography select:first-child {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.typography select:last-child {
+  flex: 0 0 auto;
+}

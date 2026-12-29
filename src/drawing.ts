@@ -1,4 +1,4 @@
-import type { Appearance } from "./appearance";
+import { fontClasses, type Appearance } from "./appearance";
 import type { CompileResponse } from "@d2lang/d2";
 import type { Region } from "./navigation";
 import type { fit } from "./model";
@@ -239,7 +239,12 @@ export function rewrite(
     return source.slice(from, to);
   }
   if (edit.kind === "appearance") {
-    const values = edit.values;
+    const values = { ...edit.values };
+    for (const [id, font] of Object.entries(edit.fonts ?? {})) {
+      const shape = result.diagram.shapes?.find(s => s.id === id);
+      const classes = fontClasses(shape?.classes ?? [], font);
+      if (classes) values[id + ".class"] = classes;
+    }
     const targets = new Map<string, ReturnType<typeof bounds>>();
     function scan(ast: Ast, prefix = "") {
       for (const { map_key: k } of ast.nodes ?? []) {
@@ -253,7 +258,11 @@ export function rewrite(
         if (!Object.hasOwn(values, key)) continue;
         const scalar = Object.values(k.value ?? {})[0];
         if (scalar && "range" in scalar && typeof scalar.range === "string")
-          targets.set(key, bounds(scalar.range));
+        {
+          const span = bounds(scalar.range);
+          if (source[span.from] === "[" && source[span.to] === "]") span.to++;
+          targets.set(key, span);
+        }
       }
     }
     scan(result.graph.ast);
@@ -261,9 +270,9 @@ export function rewrite(
     for (const [key, { from, to }] of [...targets].sort(
       (a, b) => b[1].from - a[1].from,
     )) {
-      next = next.slice(0, from) + edit.values[key] + next.slice(to);
+      next = next.slice(0, from) + values[key] + next.slice(to);
     }
-    const extra = Object.entries(edit.values)
+    const extra = Object.entries(values)
       .filter(([key]) => !targets.has(key))
       .map(([k, v]) => k + ": " + v);
     return extra.length ? add(next, extra) : next;

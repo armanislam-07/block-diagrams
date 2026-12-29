@@ -201,6 +201,13 @@ async fn file(
     let mut run = run;
     run().map_err(|e| e.to_string())
 }
+#[tauri::command]
+async fn font_families() -> Result<Vec<String>, String> {
+    font_kit::source::SystemSource::new()
+        .all_families()
+        .map_err(|e| e.to_string())
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(Document::default())
@@ -285,7 +292,7 @@ fn main() {
                 let _ = window.emit("command", "quit");
             }
         })
-        .invoke_handler(tauri::generate_handler![file])
+        .invoke_handler(tauri::generate_handler![file, font_families])
         .run(tauri::generate_context!())
         .expect("Application failed");
 }

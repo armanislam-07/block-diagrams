@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   palettes,
   readStyle,
@@ -105,6 +106,13 @@ export function Properties({
   copied: boolean;
 }) {
   const style = readStyle(sheet, ids.at(-1) ?? "");
+  const [fonts, setFonts] = useState<string[]>([]);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    invoke<string[]>("font_families")
+      .then(names => setFonts([...new Set(names)].filter(n => !n.startsWith(".")).sort((a,b) => a.localeCompare(b))))
+      .catch(() => setFailed(true));
+  }, []);
   const current = sheet.result?.renderOptions.themeID ?? 0;
   function patch(p: Partial<Style>) {
     submit(styleEdit(ids, p));
@@ -197,11 +205,16 @@ export function Properties({
                 <div className="typography">
                   <select
                     aria-label="Font family"
+                    title={style.font}
                     value={style.font}
                     onChange={(e) => patch({ font: e.target.value })}
                   >
                     <option value="default">Default</option>
                     <option value="mono">Mono</option>
+                    {style.font !== "default" && style.font !== "mono" && !fonts.includes(style.font) &&
+                      <option value={style.font}>{style.font} (unavailable)</option>}
+                    {failed && <option disabled>System fonts unavailable</option>}
+                    {fonts.map(name => <option key={name} value={name}>{name}</option>)}
                   </select>
                   <select
                     aria-label="Font size"

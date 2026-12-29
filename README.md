@@ -75,7 +75,9 @@ D2 positions must be nonnegative. Moving past the origin can shift the stored co
 
 ## Style blocks and diagrams
 
-Click **Style** or press **Mod+Shift+P** to open Properties. Choose a theme for the diagram, or click a block to change its fill, border and text colors. Choose Default or Mono, adjust the font size, and toggle bold, italic or underline.
+Click **Style** or press **Mod+Shift+P** to open Properties. Choose a theme for the diagram, or click a block to change its fill, border and text colors. Choose Default, Mono or an installed font under Typography, adjust the font size, and toggle bold, italic or underline.
+
+Installed family names are encoded in a D2 class. Other D2 viewers use Default. SVG files reference local fonts, so use PNG for sharing when the recipient lacks the font. Layout still uses Default metrics, so wide fonts may need a wider block.
 
 Shift-click more blocks to apply a change to all of them. The panel shows the last selected block. Use **Copy Style** and **Paste Style** to reuse its appearance. Changes are saved in the same D2 source as the diagram. Explicit block colors override theme colors.
 

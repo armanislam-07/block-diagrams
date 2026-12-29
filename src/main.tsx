@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import { Properties } from "./Properties";
-import { readStyle, styleEdit, type Style } from "./appearance";
+import { applyFonts, readStyle, styleEdit, type Style } from "./appearance";
 import { Draw } from "./Draw";
 import {
   drawLabels,
@@ -358,7 +358,7 @@ function App() {
           const result = source.trim() ? await compile(source) : null;
           if (id !== rev) return;
           const image = result
-            ? await d2.render(result.diagram, result.renderOptions)
+            ? applyFonts(await d2.render(result.diagram, result.renderOptions), result.diagram.shapes ?? [])
             : "";
           if (id === rev)
             nodes =
