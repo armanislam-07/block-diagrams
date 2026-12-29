@@ -73,6 +73,7 @@ Search by name in the palette. The IDs below follow the same order as the action
 | Export PNG at 1×, 2×, 4× | `exportPNG1`, `exportPNG`, `exportPNG4` |
 | Complete Node Name, Toggle Vim Mode | `complete`, `vim` |
 | Insert Block, Connection or Container Snippet | `block`, `connection`, `container` |
+| Insert Directional Section | `directionalSection` |
 | Insert Decision or Database Snippet | `decision`, `database` |
 | Reload from disk, Overwrite disk copy | `reload`, `overwrite` |
 

@@ -5,6 +5,14 @@ export const templates: Record<string, string> = {
   block: "${node}: ${Label}${}",
   connection: "${source} -> ${target}: ${Label}${}",
   container: "${group}: {\n\t${child}\n}${}",
+  directionalSection: [
+    '${section}: "" {',
+    "\tstyle.stroke: transparent",
+    "\tstyle.fill: transparent",
+    "\tdirection: ${down}",
+    "\t${A} -> ${B}",
+    "}${}",
+  ].join("\n"),
   decision: "${decision}: ${Question} {shape: diamond}${}",
   loop: [
     '${loop}: "" {',

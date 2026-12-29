@@ -275,6 +275,7 @@ fn main() {
                 .text("block", "Insert Block")
                 .text("connection", "Insert Connection")
                 .text("container", "Insert Container")
+                .text("directionalSection", "Insert Directional Section")
                 .text("decision", "Insert Decision")
                 .text("loop", "Insert State Machine Loop")
                 .text("database", "Insert Database")

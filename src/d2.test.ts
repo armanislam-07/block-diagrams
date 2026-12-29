@@ -9,6 +9,7 @@ import {
 import { syntaxTree } from "@codemirror/language";
 import { D2 } from "@d2lang/d2";
 import { snippets, complete, language } from "./d2";
+import { compileDiagram, scopedDirection } from "./layout";
 function editor(doc = "") {
   const v = {
     state: EditorState.create({ doc, extensions: [language, history()] }),
@@ -84,6 +85,29 @@ test("state loop follows a clockwise rectangle in every layout", async () => {
         Math.sign(Number(endY) - Number(y)),
       ])).toEqual([[1, 0], [0, 1], [-1, 0], [0, -1]]);
     }
+  } finally {
+    await d.dispose();
+  }
+});
+
+test("directional sections render vertically while the diagram flows right", async () => {
+  const v = editor();
+  snippets.directionalSection(v, null, 0, 0);
+  const source = `direction: right\n${v.state.doc.toString()}\nsection.B -> C`;
+  const d = new D2();
+  try {
+    for (const layout of [undefined, "dagre", "elk", "tala"] as const) {
+      const result = await compileDiagram(d, source, layout);
+      expect(scopedDirection(result)).toBe(true);
+      const shape = (id: string) => result.diagram.shapes!.find((s) => s.id === id)!;
+      const a = shape("section.A"), b = shape("section.B"), c = shape("C");
+      expect(b.pos.y).toBeGreaterThan(a.pos.y + a.height);
+      expect(c.pos.x).toBeGreaterThan(b.pos.x + b.width);
+      expect(Math.abs((a.pos.x + a.width / 2) - (b.pos.x + b.width / 2))).toBeLessThan(2);
+      expect(Math.abs((b.pos.y + b.height / 2) - (c.pos.y + c.height / 2))).toBeLessThan(2);
+    }
+    const rootOnly = await compileDiagram(d, 'direction: down\nA -> B\nnote: "direction: right"');
+    expect(scopedDirection(rootOnly)).toBe(false);
   } finally {
     await d.dispose();
   }

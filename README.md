@@ -44,6 +44,24 @@ Log: Records {shape: cylinder}
 
 Click a block to jump to its source. Drag to pan, use the zoom controls or pinch to zoom, and use Fit to reset. Focus the preview to pan with the arrow keys. The Horizontal command edits the direction in source. Layout overrides affect the current session and exports. Choose **Use Source Layout** to clear an override.
 
+## Mix horizontal and vertical directions
+
+Choose **Insert Directional Section** from Edit or the command palette to insert a transparent container. Tab through the section name, direction and block names. Change `down` to `up`, `left` or `right` as needed. For example:
+
+```d2
+direction: right
+
+vertical_section: "" {
+  style.stroke: transparent
+  style.fill: transparent
+  direction: down
+  A -> B
+}
+vertical_section.B -> C
+```
+
+This puts B below A and C to the right. Give each section a unique name and use that name when connecting to its blocks from outside. In D2, `direction` applies to a whole diagram or container, not to just the next connection. The app uses TALA when a container has a direction, including for exports; other D2 viewers also need TALA for this layout. Removing all container directions and pins restores the selected layout engine.
+
 ## Insert a state machine loop
 
 Press **Mod+Shift+L** or choose **Edit → Insert State Machine Loop** on a blank line. The group title and outer box are hidden by default. Replace `transparent` in `style.stroke` or `style.fill` with a color such as `"#2563EB"` to show the border or background. Adjust `style.stroke-width` and `style.border-radius` to change the outline thickness and corner radius. Give each loop a unique ID, then press Tab to edit the state labels in reading order. The `loop` command inserts a two-by-two D2 grid with clockwise arrows. Keep `grid-rows` before `grid-columns` so D2 fills each row first.

@@ -19,6 +19,7 @@ import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { D2 } from "@d2lang/d2";
+import { compileDiagram, scopedDirection } from "./layout";
 import { CodeMirror, vim } from "@replit/codemirror-vim";
 import { Compartment } from "@codemirror/state";
 import { basicSetup, EditorView } from "codemirror";
@@ -65,6 +66,7 @@ const labels: Record<string, string> = {
     ]),
   ),
   loop: "Insert State Machine Loop",
+  directionalSection: "Insert Directional Section",
   openProject: "Open Project…",
   addDiagram: "Add Diagram…",
   deleteDiagram: "Delete Diagram…",
@@ -224,14 +226,7 @@ function App() {
       panel.focus();
     }
     async function compile(source: string) {
-      const hasPosition = /\b(?:left|top)\s*:/i.test(source);
-      const result = await d2.compile(
-        source,
-        hasPosition ? { layout: "tala" } : layout ? { layout } : {},
-      );
-      if (hasPosition && !pinned(result) && layout !== "tala")
-        return d2.compile(source, layout ? { layout } : {});
-      return result;
+      return compileDiagram(d2, source, layout);
     }
     submit.current = (action) => {
       const { edit, shift } = rebase(action);
@@ -369,7 +364,7 @@ function App() {
           active = result ? overlay(source, result, image) : null;
           setFrame(active);
           const locked = result && pinned(result);
-          setEngine(locked ? "TALA · pinned" : layout || "Auto");
+          setEngine(locked ? "TALA · pinned" : result && scopedDirection(result) ? "TALA · direction" : layout || "Auto");
           const before = drawing;
           const box = active?.box ?? emptyBox();
           const byId = new Map(
@@ -731,6 +726,8 @@ function App() {
             warn(
               "Pinned blocks need TALA. Auto position (A) releases a selected block.",
             );
+          else if (drawing?.result && scopedDirection(drawing.result))
+            warn("Container directions use TALA. Remove them to change layout engines.");
           setEngine(layout || "Auto");
           render();
           return;

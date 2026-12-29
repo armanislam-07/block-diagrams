@@ -16,6 +16,7 @@ export const defaults: Record<string, string> = {
   block: "",
   connection: "",
   container: "",
+  directionalSection: "",
   decision: "",
   loop: "Mod+Shift+l",
   database: "",
